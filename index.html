@@ -1,200 +1,446 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Himanshu_Portfolio</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Himanshu Rattan — .NET, C++ &amp; Full-Stack Software Engineer</title>
+  <meta name="description" content="Portfolio of Himanshu Rattan — Associate Software Developer I at Jackson Hewitt. .NET Core, C++ Systems &amp; Networking, Full-Stack (Spring Boot, React, Node.js), and AWS Certified Cloud Practitioner." />
+  <meta property="og:title" content="Himanshu Rattan — .NET, C++ &amp; Full-Stack Software Engineer" />
+  <meta property="og:description" content="Associate Software Developer I at Jackson Hewitt | .NET Core, C++ Linux Systems, Full-Stack Web, and AWS." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://himanshur-debug.github.io" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%2307111A'%3EHR%3C/text%3E%3C/svg%3E" />
 
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
-    <header>
-        <nav>
-            <div class="left">Himanshu's Portfolio</div>
-            <div class="right">
-                <ul>
-                    <li><a href="">Home</a></li>
-                    <li><a href="">About</a></li>
-                    <li><a href="">Projects</a></li>
-                    <li><a href="">Contact</a></li>
-                </ul>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="Himanshu Rattan Home">
+        <span class="brand-mark" aria-hidden="true">HR</span>
+        <span class="brand-text">Himanshu<span class="brand-accent">.dev</span></span>
+      </a>
+
+      <nav class="nav-links" id="primary-nav" aria-label="Primary navigation">
+        <a href="#experience" class="nav-link">Experience</a>
+        <a href="#stack" class="nav-link">Stack</a>
+        <a href="#projects" class="nav-link">Projects</a>
+        <a href="#github" class="nav-link">GitHub</a>
+        <a href="#contact" class="nav-link">Contact</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle dark/light theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost nav-github">
+          <span>LinkedIn</span>
+        </a>
+
+        <a href="https://github.com/Himanshur-debug" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost nav-github">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" />
+          </svg>
+          <span>GitHub</span>
+        </a>
+
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <a href="#experience" class="mobile-link">Experience</a>
+      <a href="#stack" class="mobile-link">Stack</a>
+      <a href="#projects" class="mobile-link">Projects</a>
+      <a href="#github" class="mobile-link">GitHub</a>
+      <a href="#contact" class="mobile-link">Contact</a>
+      <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="mobile-link mobile-link-accent">LinkedIn ↗</a>
+      <a href="https://github.com/Himanshur-debug" target="_blank" rel="noopener noreferrer" class="mobile-link mobile-link-accent">GitHub ↗</a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">PUNE, INDIA // ASSOCIATE SDE I @ JACKSON HEWITT</p>
+          <h1 class="hero-title">Himanshu Rattan.</h1>
+          <p class="hero-role" aria-live="polite">
+            <span class="role-prefix">&gt;</span>
+            <span id="typed-role">.NET Core &amp; Microservices Developer</span><span class="caret" aria-hidden="true"></span>
+          </p>
+          <p class="hero-summary">
+            Software Engineer shipping high-throughput <strong>.NET / C# microservices</strong>,
+            <strong>multithreaded C++ Linux network tools</strong>, and <strong>full-stack web applications</strong>
+            backed by <strong>AWS</strong>. Proven impact cutting API latency by 98%, processing 75k+ PDFs
+            concurrently, and monitoring 1,000+ simultaneous clients.
+          </p>
+
+          <div class="hero-cta">
+            <a href="#projects" class="btn btn-primary" id="hero-projects-btn">
+              <span>Explore Projects</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7"></path>
+              </svg>
+            </a>
+            <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" id="hero-linkedin-btn">
+              <span>LinkedIn</span>
+            </a>
+            <a href="mailto:himanshu.rattan01@gmail.com" class="btn btn-ghost" id="hero-email-btn">
+              <span>Email Me</span>
+            </a>
+          </div>
+
+          <dl class="hero-metrics">
+            <div class="metric-item">
+              <dt>API Latency Cut</dt>
+              <dd>98% <span class="metric-sub">(6s → 100ms)</span></dd>
             </div>
-        </nav>
-    </header>
-
-    <main>
-        <section class="firstSection">
-            <div class="leftSection">
-                Hi, Myself <span class="Naam">Himanshu</span>
-                And I am a<div><span id="element"></span></div>
-
+            <div class="metric-item">
+              <dt>Batch Throughput</dt>
+              <dd>75k+ <span class="metric-sub">PDFs</span></dd>
             </div>
-            <div class="rightSection">
-                <img src="HIMANSHU.jpg" alt="">
+            <div class="metric-item">
+              <dt>Systems Scale</dt>
+              <dd>1,000+ <span class="metric-sub">Clients</span></dd>
             </div>
-        </section>
-
-        <hr>
-        <section class="secondSection">
-            <h1>About Me</h1>
-            <div class="intro">
-
-                I am a recent Computer Science and Engineering graduate from Chandigarh University, belonging to the
-                2023 batch, driven by a fervent commitment to tackling complex engineering challenges. My passion lies
-                in crafting innovative solutions that address a wide array of engineering problems. I embody enthusiasm
-                and a profound eagerness to absorb knowledge from mentors, peers, and my environment.<br>
-
-                My strength lies in collaborating seamlessly within a team to achieve optimal results. I thrive on
-                collective efforts to push boundaries and deliver excellence. <br>
-
-                In addition to my core engineering expertise, I possess a profound fascination with Artificial
-                Intelligence and Machine Learning, recognizing their profound impact on the ever-evolving landscape of
-                technology. My experiences extend to practical work in Graphic User Interface (GUI) development, where
-                I've honed my skills in graphic design, further enhancing my versatility.
-                <br>
-                I am primed and ready to embark on my journey in the tech industry, seeking opportunities to contribute
-                my expertise, while continuously expanding my knowledge and skills in this dynamic field.
-        </section>
-
-        <hr>
-        <section class="thirdSection">
-            <h1>Projects</h1>
-            <div>
-
-                <ul>
-                    <li><b>SYSTEM MONITOR</b>
-                        <ul>
-                            <li><strong>Technologies Used:</strong> C/C++, Boost.Asio, Multithreading, SQL, SSL, Linux
-                            </li>
-                            <li><strong>Description:</strong> Developed a robust network application with a focus on
-                                efficient client-server communication and data security.</li>
-                            <li><strong>Key Features:</strong>
-                                <ul>
-                                    <li><strong>Multithreading:</strong> Implemented multithreading to ensure isolated
-                                        client data handling, preventing interference between client packets.</li>
-                                    <li><strong>Data Storage and Management:</strong> Utilized SQL for storing client
-                                        information and system logs, including automated flag generation and
-                                        notifications based on predefined thresholds.</li>
-                                    <li><strong>Security:</strong> Integrated SSL to enhance the security of data
-                                        transmission, safeguarding communication channels.</li>
-                                    <li><strong>Platform:</strong> Designed and optimized specifically for Linux-based
-                                        systems.</li>
-                                </ul>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-                <br>
-                <br>
-                <ul>
-                    <li><b>TRAVELLING APP(Android)</b>
-                        <ul>
-                            <li><strong>Technologies Used:</strong> Java, Android Studio, Google Firebase, Google Maps
-                                API</li>
-                            <li><strong>Description:</strong> Developed an Android application designed to enhance
-                                personal experience management and expense tracking.</li>
-                            <li><strong>Key Features:</strong>
-                                <ul>
-                                    <li><strong>Photo and Note Posting:</strong> Allows users to post photos with
-                                        accompanying notes to relive and document their experiences.</li>
-                                    <li><strong>Expense Management:</strong> Integrated an Expense Calculator to help
-                                        users manage and track their expenses effectively.</li>
-                                    <li><strong>Nearby Locations:</strong> Utilized Google Maps API to provide
-                                        functionality for finding and displaying nearby locations, enhancing user
-                                        convenience and exploration.</li>
-                                    <li><strong>User Authentication:</strong> Implemented a secure login system with
-                                        user authentication for personalized access.</li>
-                                    <li><strong>Password Reset:</strong> Enabled users to reset their passwords via
-                                        email OTP (One-Time Password) for added security.</li>
-                                </ul>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-                <br>
-
-                <br>
-                <ul>
-                    <li><b>MAIL VALIDATOR</b>
-                        <ul>
-                            <li><strong>Technologies Used:</strong> HTML, CSS, JavaScript, Email Validation API</li>
-                            <li><strong>Description:</strong> Developed a user-friendly web application to validate
-                                email addresses using an external API. The application provides instant feedback on the
-                                validity and details of entered email addresses.</li>
-                            <li><strong>Key Features:</strong>
-                                <ul>
-                                    <li><strong>Email Validation:</strong> Integrates with an online email validation
-                                        API to check the validity of email addresses in real-time.</li>
-                                    <li><strong>User Interface:</strong> Designed with a clean and responsive layout
-                                        using HTML and CSS. Includes a header with navigation, a main section for email
-                                        input and result display, and a footer.</li>
-                                    <li><strong>JavaScript Functionality:</strong> Uses JavaScript to handle form
-                                        submissions, interact with the email validation API, and dynamically update the
-                                        results section with the validation response.</li>
-                                    <li><strong>Responsive Design:</strong> Implemented media queries to ensure the app
-                                        is functional and visually appealing across different devices and screen sizes.
-                                    </li>
-                                </ul>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-                <br>
-                <br>
-                <ul>
-                    <li><b>TIC-TAC-TOE GAME</b>
-                        <ul>
-                            <li><strong>Technologies Used:</strong> C++</li>
-                            <li><strong>Description:</strong> Developed a console-based Tic-Tac-Toe game in C++ that
-                                allows two players to compete against each other. The game features a simple user
-                                interface with a 3x3 board and supports basic gameplay mechanics including move
-                                validation, win detection, and tie handling.</li>
-                            <li><strong>Key Features:</strong>
-                                <ul>
-                                    <li><strong>Player Input:</strong> Accepts player names and allows each player to
-                                        take turns entering their moves by selecting a number corresponding to a cell on
-                                        the 3x3 grid.</li>
-                                    <li><strong>Board Display:</strong> Updates and displays the current state of the
-                                        board after each move, showing Xs and Os as they are placed.</li>
-                                    <li><strong>Move Validation:</strong> Ensures that moves are valid, preventing
-                                        players from placing their tokens in already occupied cells and handling invalid
-                                        inputs.</li>
-                                    <li><strong>Game Status Detection:</strong> Checks for a win condition or a draw
-                                        after each move. A win is detected if a player places three of their tokens in a
-                                        row, column, or diagonal. A draw is declared if the board is full and there is
-                                        no winner.</li>
-                                    <li><strong>Game End:</strong> Announces the result of the game, displaying which
-                                        player won or if the game ended in a draw.</li>
-                                </ul>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-
+            <div class="metric-item">
+              <dt>Cloud Credential</dt>
+              <dd>AWS <span class="metric-sub">Certified</span></dd>
             </div>
-        </section>
+          </dl>
+        </div>
 
-        <hr>
-    </main>
+        <div class="hero-visual reveal">
+          <div class="portrait-stage">
+            <figure class="portrait-frame">
+              <img src="HIMANSHU.jpg" alt="Portrait of Himanshu Rattan" width="460" height="460" fetchpriority="high" />
+            </figure>
 
+            <div class="code-card" aria-label="Developer summary snippet">
+              <div class="code-card-head">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-amber"></span>
+                <span class="dot dot-green"></span>
+                <span class="code-filename">EngineerProfile.cs</span>
+              </div>
+              <pre class="code-body"><code><span class="tok-kw">public record</span> <span class="tok-type">HimanshuRattan</span>(
+  <span class="tok-prop">Role</span>:    <span class="tok-str">"SDE I @ Jackson Hewitt"</span>,
+  <span class="tok-prop">Backend</span>: <span class="tok-str">".NET Core · Spring · Node"</span>,
+  <span class="tok-prop">Systems</span>: <span class="tok-str">"C++ · Boost.Asio · Linux"</span>,
+  <span class="tok-prop">Cloud</span>:   <span class="tok-str">"AWS Certified · SQL"</span>
+);</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
+    <!-- Experience & Education Section -->
+    <section class="section section-alt" id="experience">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="section-kicker">01 / EXPERIENCE &amp; CREDENTIALS</p>
+          <h2 class="section-title">Production impact across .NET, C++ &amp; AWS.</h2>
+          <p class="section-lead">
+            Building mission-critical enterprise APIs, concurrent Linux systems, and AI workflow automation.
+          </p>
+        </div>
 
+        <div class="timeline-grid">
+          <article class="exp-card reveal">
+            <div class="exp-top">
+              <div>
+                <h3 class="exp-company">Jackson Hewitt</h3>
+                <p class="exp-role">Associate Software Developer I</p>
+              </div>
+              <span class="exp-date">Sept 2025 – Present · Remote / Pune</span>
+            </div>
+            <ul class="exp-list">
+              <li>Shipped <strong>30+ Web APIs</strong> across in-house microservices and monolithic <code>.NET</code> applications.</li>
+              <li>Achieved a <strong>98% reduction in API latency</strong> (from 6s down to ~100ms) through database indexing and Apache JMeter performance tuning.</li>
+              <li>Engineered a <strong>multi-threaded application</strong> processing <strong>75k+ PDF records concurrently</strong>, eliminating manual data overhead.</li>
+              <li>Developed and deployed <strong>internal AI agents</strong> to automate organizational workflows and decommissioned a legacy vendor for <strong>5% organizational savings</strong>.</li>
+              <li>Built RESTful APIs for a high-concurrency text scheduling system, authored automation tests, and facilitated Agile ceremonies across distributed teams.</li>
+            </ul>
+          </article>
 
-    <script src="https://unpkg.com/typed.js@2.0.16/dist/typed.umd.js"></script>
-    <script>
-        var typed = new Typed('#element', {
-            strings: ['Developer', 'Graphic Designer', 'CSE Graduate', 'Or simply', '/An Engineer'],
-            typeSpeed: 50,
-        });
-    </script>
+          <article class="exp-card reveal">
+            <div class="exp-top">
+              <div>
+                <h3 class="exp-company">Incedo Inc.</h3>
+                <p class="exp-role">Software Engineer</p>
+              </div>
+              <span class="exp-date">Jan 2024 – Sep 2024 · Pune, MH</span>
+            </div>
+            <ul class="exp-list">
+              <li>Spearheaded end-to-end development of a scalable <strong>Network Monitoring tool</strong> handling <strong>1,000+ concurrent clients</strong>.</li>
+              <li>Improved response time by <strong>30%</strong> through low-level C++ / Linux network optimization.</li>
+              <li>Optimized Linux system resource handling by <strong>20%</strong> and fine-tuned MySQL queries for <strong>2× faster data retrieval</strong>.</li>
+              <li>Authored architecture blueprints and technical design specifications guiding team delivery.</li>
+            </ul>
+          </article>
+        </div>
 
+        <div class="credentials-grid reveal">
+          <article class="cred-card">
+            <span class="cred-kicker">POST-GRADUATE DIPLOMA</span>
+            <h3>C-DAC Pune — PG-DAC</h3>
+            <p>Feb 2025 – Aug 2025 · <strong>Grade: A</strong></p>
+          </article>
 
+          <article class="cred-card">
+            <span class="cred-kicker">BACHELOR OF ENGINEERING</span>
+            <h3>Chandigarh University — Computer Science</h3>
+            <p>2019 – 2023 · Punjab, India</p>
+          </article>
+
+          <article class="cred-card">
+            <span class="cred-kicker">CERTIFICATIONS</span>
+            <h3>AWS Certified Cloud Practitioner</h3>
+            <p>Plus <strong>NPTEL Operating System Fundamentals</strong></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tech Stack Matrix -->
+    <section class="section" id="stack">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="section-kicker">02 / TOOLBOX</p>
+          <h2 class="section-title">Languages, frameworks &amp; cloud infrastructure.</h2>
+        </div>
+
+        <div class="stack-groups reveal">
+          <div class="stack-row">
+            <h3 class="stack-label">Languages</h3>
+            <div class="stack-items">
+              <span class="tech-chip tech-chip-primary">C#</span>
+              <span class="tech-chip tech-chip-primary">C++</span>
+              <span class="tech-chip">C</span>
+              <span class="tech-chip">Java</span>
+              <span class="tech-chip">SQL</span>
+              <span class="tech-chip">JavaScript</span>
+              <span class="tech-chip">HTML5 / CSS3</span>
+              <span class="tech-chip">Groovy</span>
+            </div>
+          </div>
+
+          <div class="stack-row">
+            <h3 class="stack-label">.NET, Backend &amp; Systems</h3>
+            <div class="stack-items">
+              <span class="tech-chip tech-chip-primary">.NET Core</span>
+              <span class="tech-chip tech-chip-primary">.NET Framework</span>
+              <span class="tech-chip">Spring Boot</span>
+              <span class="tech-chip">Spring Security &amp; JWT</span>
+              <span class="tech-chip">Node.js &amp; Express.js</span>
+              <span class="tech-chip">RESTful APIs</span>
+              <span class="tech-chip tech-chip-primary">Boost.Asio</span>
+              <span class="tech-chip">Multithreading &amp; Sockets</span>
+              <span class="tech-chip">CMake</span>
+            </div>
+          </div>
+
+          <div class="stack-row">
+            <h3 class="stack-label">AWS Cloud &amp; DevOps</h3>
+            <div class="stack-items">
+              <span class="tech-chip tech-chip-primary">AWS Lambda</span>
+              <span class="tech-chip tech-chip-primary">EC2 &amp; S3</span>
+              <span class="tech-chip">SQS &amp; DynamoDB</span>
+              <span class="tech-chip">CloudWatch &amp; IAM</span>
+              <span class="tech-chip">Azure DevOps</span>
+              <span class="tech-chip">Microsoft TFS</span>
+              <span class="tech-chip">Splunk</span>
+              <span class="tech-chip">Linux &amp; Windows</span>
+              <span class="tech-chip">Git &amp; GitHub</span>
+            </div>
+          </div>
+
+          <div class="stack-row">
+            <h3 class="stack-label">Frontend, Data &amp; Testing</h3>
+            <div class="stack-items">
+              <span class="tech-chip">React</span>
+              <span class="tech-chip">Knockout.js</span>
+              <span class="tech-chip">MySQL</span>
+              <span class="tech-chip">MongoDB</span>
+              <span class="tech-chip">SQL Server / SSMS</span>
+              <span class="tech-chip">Firebase</span>
+              <span class="tech-chip">Apache JMeter</span>
+              <span class="tech-chip">JUnit</span>
+              <span class="tech-chip">Swagger &amp; Postman</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Showcase -->
+    <section class="section section-alt" id="projects">
+      <div class="container">
+        <div class="projects-top reveal">
+          <div class="section-header">
+            <p class="section-kicker">03 / SELECTED WORK</p>
+            <h2 class="section-title">Engineered from sockets up to the browser.</h2>
+          </div>
+
+          <div class="filter-bar" role="tablist" aria-label="Filter projects by category">
+            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true" id="filter-all">All</button>
+            <button type="button" class="filter-btn" data-filter="fullstack" role="tab" aria-selected="false" id="filter-fullstack">Full-Stack</button>
+            <button type="button" class="filter-btn" data-filter="systems" role="tab" aria-selected="false" id="filter-systems">C++ &amp; Systems</button>
+            <button type="button" class="filter-btn" data-filter="web-mobile" role="tab" aria-selected="false" id="filter-web-mobile">Web &amp; Mobile</button>
+          </div>
+        </div>
+
+        <div class="projects-grid" id="projects-grid">
+          <!-- Rendered dynamically by script.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Live GitHub Activity Snapshot -->
+    <section class="section" id="github">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="section-kicker">04 / GITHUB TELEMETRY</p>
+          <h2 class="section-title">Open-source footprint &amp; recent repositories.</h2>
+          <p class="section-lead">
+            Synced directly from <a href="https://github.com/Himanshur-debug" target="_blank" rel="noopener noreferrer" class="inline-link">@Himanshur-debug</a> on GitHub.
+          </p>
+        </div>
+
+        <div class="gh-dashboard reveal">
+          <div class="gh-stats-row">
+            <div class="gh-stat-card">
+              <span class="gh-stat-label">Public Repositories</span>
+              <strong class="gh-stat-value" id="gh-public-repos">14</strong>
+            </div>
+            <div class="gh-stat-card">
+              <span class="gh-stat-label">Followers</span>
+              <strong class="gh-stat-value" id="gh-followers">5</strong>
+            </div>
+            <div class="gh-stat-card">
+              <span class="gh-stat-label">Following</span>
+              <strong class="gh-stat-value" id="gh-following">16</strong>
+            </div>
+            <div class="gh-stat-card">
+              <span class="gh-stat-label">Primary Languages</span>
+              <strong class="gh-stat-value gh-stat-value-sm" id="gh-top-langs">C++, Java, JS, Shell</strong>
+            </div>
+          </div>
+
+          <div class="gh-lang-bar-wrap">
+            <div class="gh-lang-header">
+              <span class="gh-lang-title">Repository Language Distribution</span>
+              <span class="gh-lang-status" id="gh-sync-status">Live GitHub data</span>
+            </div>
+            <div class="gh-lang-bar" id="gh-lang-bar" aria-label="Language distribution bar"></div>
+            <div class="gh-lang-legend" id="gh-lang-legend"></div>
+          </div>
+
+          <div class="gh-recent-repos" id="gh-recent-repos">
+            <!-- Populated by script.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="section section-alt" id="contact">
+      <div class="container">
+        <div class="contact-panel reveal">
+          <div class="contact-copy">
+            <p class="section-kicker">05 / CONNECT</p>
+            <h2 class="section-title">Let's build something reliable together.</h2>
+            <p class="section-lead">
+              Based in <strong>Pune, India</strong> &middot; Open to technical discussions, backend/.NET &amp; C++ systems engineering, and full-stack collaborations.
+            </p>
+          </div>
+
+          <div class="contact-actions">
+            <a href="mailto:himanshu.rattan01@gmail.com" class="btn btn-primary" id="contact-email-btn">
+              <span>himanshu.rattan01@gmail.com</span>
+            </a>
+            <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" id="contact-linkedin-btn">
+              <span>LinkedIn ↗</span>
+            </a>
+            <button type="button" class="btn btn-ghost" id="copy-email-btn">
+              <span>Copy Email</span>
+            </button>
+            <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-copy">
+        &copy; <span id="current-year">2026</span> Himanshu Rattan &middot; <em>"code and leave else on git"</em>
+      </p>
+      <div class="footer-links">
+        <a href="#top">Back to top</a>
+        <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="https://github.com/Himanshur-debug" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:himanshu.rattan01@gmail.com">Email</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Project Detail Modal -->
+  <div class="modal-backdrop" id="project-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <p class="modal-category" id="modal-category"></p>
+          <h3 class="modal-title" id="modal-title"></h3>
+        </div>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Close project details">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" id="modal-desc"></p>
+        <h4 class="modal-subhead">Key Engineering Highlights</h4>
+        <ul class="modal-highlights" id="modal-highlights"></ul>
+        <h4 class="modal-subhead">Technologies</h4>
+        <div class="modal-tags" id="modal-tags"></div>
+      </div>
+      <div class="modal-footer">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="modal-repo-link">
+          <span>Open on GitHub</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7M7 7h10v10"></path>
+          </svg>
+        </a>
+        <button type="button" class="btn btn-secondary" id="modal-dismiss-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
 </body>
 
 </html>
