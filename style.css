@@ -406,12 +406,13 @@ button {
 
 .hero-role {
   font-family: var(--font-mono);
-  font-size: clamp(1rem, 1.9vw, 1.2rem);
+  font-size: clamp(0.95rem, 1.7vw, 1.15rem);
   font-weight: 500;
+  line-height: 1.45;
   color: var(--sky);
-  min-height: 1.8em;
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: 8px;
   margin-bottom: 20px;
 }
@@ -419,12 +420,34 @@ button {
 .role-prefix {
   color: var(--accent);
   font-weight: 700;
+  line-height: 1.45;
+}
+
+.role-track {
+  display: grid;
+  min-width: 0;
+}
+
+.role-sizer,
+.role-live {
+  grid-area: 1 / 1;
+  padding-right: 8px;
+  overflow-wrap: break-word;
+}
+
+.role-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
 }
 
 .caret {
   display: inline-block;
   width: 2px;
-  height: 1.1em;
+  height: 1.05em;
+  margin-left: 3px;
+  margin-right: -5px;
+  vertical-align: -0.14em;
   background: var(--accent);
   animation: caretBlink 1s step-end infinite;
 }

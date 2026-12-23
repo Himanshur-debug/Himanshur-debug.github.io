@@ -233,12 +233,25 @@
    * Role Typer Animation (Zero External Dependency)
    * ---------------------------------------------------------------------- */
   const typedEl = document.getElementById('typed-role');
+  const sizerEl = document.getElementById('role-sizer');
   const roles = [
     '.NET Core & Microservices Developer',
-    'C++17 Systems, Qt & TLS Networking Engineer',
-    'Full-Stack & Cross-Platform (Spring · React · Flutter)',
+    'C++17 Systems, Qt & TLS Networking',
+    'Full-Stack · Spring, React & Flutter',
     'AWS Certified Cloud Practitioner'
   ];
+
+  if (sizerEl?.parentElement) {
+    const track = sizerEl.parentElement;
+    sizerEl.textContent = `${roles[0]}\u00A0`;
+    roles.slice(1).forEach((role) => {
+      const ghost = document.createElement('span');
+      ghost.className = 'role-sizer';
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.textContent = `${role}\u00A0`;
+      track.insertBefore(ghost, sizerEl.nextSibling);
+    });
+  }
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (typedEl && !prefersReducedMotion) {
