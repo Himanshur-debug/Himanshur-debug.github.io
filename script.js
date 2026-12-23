@@ -5,61 +5,96 @@
   const CONTACT_EMAIL = 'himanshu.rattan01@gmail.com';
 
   /* ------------------------------------------------------------------------
-   * Curated Project Catalog (aligned with Himanshu Rattan's resume & GitHub)
+   * Curated Project Catalog (synced with latest upgraded GitHub repositories)
    * ---------------------------------------------------------------------- */
   const PROJECTS = [
     {
       id: 'nexus-events',
-      title: 'NexusEvents — Event Management System',
+      title: 'NexusEvents — Full-Stack Event Platform',
       category: 'fullstack',
       categoryLabel: 'Full-Stack Platform',
       featured: true,
       summary:
-        'End-to-end event booking and hosting platform built with Java Spring Boot MVC and React, featuring 30+ stateless JWT-secured REST APIs, normalized MySQL, and real-time payments.',
+        'Security-hardened event discovery, ticketing, and host studio built with Spring Boot 3 (Java 21) and React 19 + Vite 7, featuring JWT RBAC, Stripe PaymentIntents, and pessimistic inventory locking.',
       repoUrl: 'https://github.com/Himanshur-debug/Nexus-Events',
-      tags: ['Spring Boot', 'Java (J2EE)', 'React', 'MySQL', 'Spring Security', 'JWT', 'RazorPay / Stripe', 'Cloudinary', 'JUnit'],
+      tags: ['Java 21', 'Spring Boot 3', 'React 19', 'Vite 7', 'TanStack Query', 'MySQL', 'Stripe', 'JWT', 'Cloudinary'],
       highlights: [
-        'Implemented 30+ stateless RESTful APIs secured with Spring Security and JWT across Customer, Host Studio, and Admin roles.',
-        'Normalized relational MySQL schema for fast retrieval alongside strict OOP architecture and MVC layering.',
-        'Integrated RazorPay / Stripe APIs for real-time ticketing payments and Cloudinary for cloud media storage.',
-        'Validated core backend components with JUnit test suites and MockMvc integration tests.'
+        'Multi-role RBAC across Customer, Host Studio, and Admin Console backed by stateless JWT authentication and centralized validation.',
+        'Supports both instant $0 registration and paid ticket tiers via Stripe PaymentIntents with pessimistic DB locking to prevent overselling.',
+        'Host Studio includes event lifecycle management, inline ticket tier controls, Cloudinary galleries (5 MB MIME-validated), and formula-safe CSV exports.',
+        'Verified with JUnit 5 + H2-backed Spring Boot MockMvc integration tests and SpringDoc OpenAPI (Swagger) docs.'
       ]
     },
     {
       id: 'sys-monitor',
-      title: 'SYS-MONITOR — Multi-Client System Monitor',
+      title: 'Monitoring System — C++ / Qt / TLS WebSockets',
       category: 'systems',
-      categoryLabel: 'C++ Systems & Networking',
+      categoryLabel: 'C++ Systems & Qt Desktop',
       featured: true,
       summary:
-        'Terminal-based Linux client-server network monitoring engine built with C++11, Boost.Asio, and multithreading — engineered to monitor 1,000+ concurrent clients with SSL & SQL logging.',
+        'Async TLS WebSocket (wss://) client-server telemetry suite built with Boost.Beast, OpenSSL, and MySQL — paired with dark-themed Qt5/Qt6 ServerUI and ClientUI dashboards.',
       repoUrl: 'https://github.com/Himanshur-debug/Monitoring-System',
-      tags: ['C++11', 'C', 'Boost.Asio', 'CMake', 'Multithreading', 'SSL', 'TCP/IP', 'SQL', 'Linux'],
+      tags: ['C++', 'Boost.Asio / Beast', 'OpenSSL (wss://)', 'Qt5 / Qt6', 'QtCharts', 'MySQL', 'CMake', 'Linux'],
       highlights: [
-        'Engineered concurrent multithreaded client-server communication on Linux using C++11 and Boost.Asio.',
-        'Persists client machine stats and system logs in SQL with automated threshold flag generation and alert notifications.',
-        'Built over HTTP and TCP/IP networking protocols with integrated SSL encryption for secure data transmission.'
+        'Async TLS WebSocket server with constant-time authentication, strict JSON/metric validation, connection limits, and prepared MySQL statements with auto-reconnect.',
+        'Linux telemetry agent reads /proc and /sys directly (zero shell spawning) with strict TLS certificate + hostname verification and exponential-backoff reconnects.',
+        'Dark-themed Qt ServerUI delivers live fleet overview cards (>=70% warning / >=90% critical), real-time QtCharts time-series plots, searchable Data Explorer with safe CSV export, and live logs.',
+        'Supports both full Qt desktop builds and headless CLI builds (-DMONITOR_BUILD_UI=OFF).'
       ]
     },
     {
       id: 'chat-cli-sp',
-      title: 'ChatCLI-SP',
+      title: 'ChatCLI-SP — Hardened C++17 Chat & TUI',
       category: 'systems',
-      categoryLabel: 'C++ Socket Programming',
+      categoryLabel: 'C++17 Networking & TUI',
+      featured: true,
+      summary:
+        'Zero-dependency event-driven network chat using non-blocking POSIX poll(), a 6-byte framed protocol, optional HMAC-SHA256 room auth, DoS defenses, and a raw-mode Terminal UI (TUI).',
+      repoUrl: 'https://github.com/Himanshur-debug/ChatCLI-SP-',
+      tags: ['C++17', 'POSIX poll()', 'HMAC-SHA256', 'Terminal UI', 'IPv4/IPv6', 'ASan / UBSan'],
+      highlights: [
+        'Single-threaded non-blocking poll() I/O multiplexing with a 6-byte big-endian framed protocol and zero external libraries.',
+        'Challenge-response HMAC-SHA256 authentication (32-byte OS CSPRNG nonce, constant-time verification, secret zeroization) plus Slowloris timeout, token-bucket rate limiter, and 64 KiB write queue caps.',
+        'Strips ANSI CSI/OSC escapes and Unicode BiDi overrides across server and client; ships a raw-mode alternate-screen TUI with word-wrapping, command history, and SIGWINCH resize.',
+        'Verified with NIST FIPS 180-4 SHA-256 & RFC 4231 HMAC-SHA256 unit vectors, PTY TUI integration tests, and AddressSanitizer + UndefinedBehaviorSanitizer.'
+      ]
+    },
+    {
+      id: 'travel-go',
+      title: 'TravelGO 2.0 — Cross-Platform Flutter App',
+      category: 'web-mobile',
+      categoryLabel: 'Flutter (Android & iOS)',
+      featured: true,
+      summary:
+        'Complete architectural and security overhaul into a Flutter 3.50 / Dart 3.14 (Android + iOS) travel planner with Riverpod, Material 3 animations, and OWASP MASVS security hardening.',
+      repoUrl: 'https://github.com/Himanshur-debug/Travel_planner_init',
+      tags: ['Flutter', 'Dart', 'Riverpod', 'Material 3', 'OWASP MASVS', 'PBKDF2-HMAC-SHA256', 'Keystore / Keychain'],
+      highlights: [
+        'OWASP MASVS security stack: salted PBKDF2-HMAC-SHA256 (100k iterations), hardware-backed Android Keystore / iOS Keychain vault, brute-force exponential lockout, Vault PIN, and Android FLAG_SECURE.',
+        'Replaced legacy JS eval with a Zero-Eval SafeExpressionEvaluator calculator offering 1-tap "Log as Trip Expense" and multi-currency (INR, USD, EUR, GBP, JPY) animated budget charts.',
+        'Editorial Light/Dark Material 3 UI with staggered spring entrances, 2-column travel journal checklists, and safe native Google Maps / Apple Maps nearby discovery.',
+        'Backed by unit, widget, security-crypto, and high-DPI golden screenshot test suites.'
+      ]
+    },
+    {
+      id: 'mail-validator',
+      title: 'Mail Validator — Hardened Email Diagnostics',
+      category: 'web-mobile',
+      categoryLabel: 'Frontend Security & Web',
       featured: false,
       summary:
-        'Real-time peer-to-peer command-line chat application across devices on the same network, engineered from scratch using raw C++ Socket Programming.',
-      repoUrl: 'https://github.com/Himanshur-debug/ChatCLI-SP-',
-      tags: ['C++', 'Sockets', 'TCP/IP', 'Networking', 'CLI'],
+        'Security-hardened email diagnostics web app combining client-side syntax, typo, role-account, and disposable-domain checks with optional live API validation and XSS-safe DOM rendering.',
+      repoUrl: 'https://github.com/Himanshur-debug/Mail_Validator',
+      tags: ['JavaScript', 'HTML5', 'CSS3', 'XSS-Safe DOM', 'AbortController', 'REST API'],
       highlights: [
-        'Direct TCP socket lifecycle management without external networking frameworks.',
-        'Enables low-latency local network messaging between terminals on separate devices.',
-        'Clean CLI protocol designed for straightforward deployment and debugging.'
+        'Eliminated hardcoded client API credentials and replaced innerHTML concatenation with safe document.createElement / textContent DOM rendering.',
+        'Works standalone with client-side syntax, common domain-typo, role-account, and disposable-domain diagnostics before optional API calls.',
+        'Hardened reliability with AbortController request timeouts, duplicate-submit guards, and URLSearchParams encoding.'
       ]
     },
     {
       id: 'banking-system-cpp',
-      title: 'Banking System Engine',
+      title: 'Banking System Engine (C++)',
       category: 'systems',
       categoryLabel: 'C++ OOP & Persistence',
       featured: false,
@@ -71,22 +106,6 @@
         'Full account lifecycle management with validated transaction operations.',
         'Structured file I/O persistence ensures account balances survive across application runs.',
         'Clean modular C++ class architecture designed for clarity and extensibility.'
-      ]
-    },
-    {
-      id: 'travel-planner',
-      title: 'Travelling App (Android)',
-      category: 'web-mobile',
-      categoryLabel: 'Android & Cloud',
-      featured: false,
-      summary:
-        'Android travel journal and expense management application integrating Firebase authentication, Google Maps nearby discovery, and email OTP password recovery.',
-      repoUrl: 'https://github.com/Himanshur-debug/Travel_planner_init',
-      tags: ['Java', 'Android Studio', 'Firebase', 'Google Maps API'],
-      highlights: [
-        'Photo and note posting allows travelers to document trips and revisit memories.',
-        'Built-in Expense Calculator tracks and summarizes trip budgets in real time.',
-        'Google Maps API surfaces nearby points of interest alongside secure Firebase auth and OTP reset.'
       ]
     },
     {
@@ -102,21 +121,6 @@
       highlights: [
         'Lightweight terminal-native task tracking with minimal overhead.',
         'Demonstrates clean shell scripting patterns, control flow, and automation habits.'
-      ]
-    },
-    {
-      id: 'mail-validator',
-      title: 'Mail Validator',
-      category: 'web-mobile',
-      categoryLabel: 'Frontend Web App',
-      featured: false,
-      summary:
-        'Responsive web application integrating an external email validation API to deliver instant deliverability and format diagnostics.',
-      repoUrl: 'https://github.com/Himanshur-debug/Mail_Validator',
-      tags: ['HTML5', 'CSS3', 'JavaScript', 'REST API'],
-      highlights: [
-        'Asynchronous form submission and dynamic DOM updates for real-time validation results.',
-        'Responsive layout engineered with clean CSS media queries for desktop and mobile.'
       ]
     },
     {
@@ -143,43 +147,46 @@
     following: 16,
     repos: [
       {
-        name: 'Nexus-Events',
-        description: 'Full-stack event discovery, ticketing & management platform (Spring Boot 3 + React 19)',
-        language: 'JavaScript',
-        html_url: 'https://github.com/Himanshur-debug/Nexus-Events',
-        updated_at: '2025-08-11T07:29:42Z'
+        name: 'Travel_planner_init',
+        description: 'TravelGO 2.0 — Cross-platform Flutter (Android + iOS) travel planner with Riverpod & OWASP MASVS security hardening',
+        language: 'Dart',
+        html_url: 'https://github.com/Himanshur-debug/Travel_planner_init',
+        updated_at: '2026-12-22T21:45:47Z'
       },
       {
-        name: 'ShellPractice',
-        description: 'Practicing structured shell scripting patterns and Linux automation',
-        language: 'Shell',
-        html_url: 'https://github.com/Himanshur-debug/ShellPractice',
-        updated_at: '2025-07-01T05:18:32Z'
+        name: 'Monitoring-System',
+        description: 'Async TLS WebSocket (wss://) C++ / Qt5-Qt6 client-server telemetry suite with Boost.Beast, OpenSSL & MySQL',
+        language: 'C++',
+        html_url: 'https://github.com/Himanshur-debug/Monitoring-System',
+        updated_at: '2026-12-22T07:31:38Z'
       },
       {
         name: 'ChatCLI-SP-',
-        description: 'CLI-based chat application between devices on the same network using Socket Programming',
+        description: 'Hardened C++17 event-driven poll() LAN chat with HMAC-SHA256 auth and zero-dependency interactive Terminal UI',
         language: 'C++',
         html_url: 'https://github.com/Himanshur-debug/ChatCLI-SP-',
-        updated_at: '2024-11-15T05:54:18Z'
+        updated_at: '2026-12-22T06:36:42Z'
       }
     ],
     languages: {
       'C++': 6,
-      HTML: 2,
-      JavaScript: 1,
-      Java: 1,
-      Shell: 1,
-      CSS: 1
+      JavaScript: 2,
+      Dart: 1,
+      Python: 1,
+      CSS: 1,
+      HTML: 1,
+      Shell: 1
     }
   };
 
   const LANG_COLORS = {
     'C++': '#00599C',
     'C#': '#239120',
+    Dart: '#0175C2',
     JavaScript: '#F59E0B',
     TypeScript: '#3178C6',
     Java: '#EA580C',
+    Python: '#3572A5',
     Shell: '#10B981',
     HTML: '#E34F26',
     CSS: '#38BDF8',
@@ -228,8 +235,8 @@
   const typedEl = document.getElementById('typed-role');
   const roles = [
     '.NET Core & Microservices Developer',
-    'C++ Systems & Linux Networking Engineer',
-    'Full-Stack Engineer (Spring Boot · React · Node)',
+    'C++17 Systems, Qt & TLS Networking Engineer',
+    'Full-Stack & Cross-Platform (Spring · React · Flutter)',
     'AWS Certified Cloud Practitioner'
   ];
 
@@ -467,7 +474,7 @@
     try {
       const [userRes, reposRes] = await Promise.all([
         fetch(`https://api.github.com/users/${GITHUB_USERNAME}`),
-        fetch(`https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=30`)
+        fetch(`https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=pushed&per_page=30`)
       ]);
       if (!userRes.ok || !reposRes.ok) return;
 
@@ -483,7 +490,7 @@
       });
 
       const ownRepos = repos
-        .filter((r) => !r.fork && r.name !== GITHUB_USERNAME)
+        .filter((r) => r.name !== GITHUB_USERNAME && r.name !== `${GITHUB_USERNAME}.github.io`)
         .slice(0, 3);
 
       renderGitHubSection(
