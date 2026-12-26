@@ -4,19 +4,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Himanshu Rattan — .NET, C++ &amp; Full-Stack Software Engineer</title>
-  <meta name="description" content="Portfolio of Himanshu Rattan — Associate Software Developer I at Jackson Hewitt. .NET Core, C++ Systems &amp; Networking, Full-Stack (Spring Boot, React, Node.js), and AWS Certified Cloud Practitioner." />
-  <meta property="og:title" content="Himanshu Rattan — .NET, C++ &amp; Full-Stack Software Engineer" />
-  <meta property="og:description" content="Associate Software Developer I at Jackson Hewitt | .NET Core, C++ Linux Systems, Full-Stack Web, and AWS." />
+  <title>Himanshu Rattan — .NET, C++17 &amp; Full-Stack Software Engineer</title>
+  <meta name="description" content="Portfolio of Himanshu Rattan — Associate Software Developer I at Jackson Hewitt. .NET Core, C++17 Systems &amp; Networking, Full-Stack (Spring Boot, React, Flutter), and AWS Certified Cloud Practitioner." />
+  <meta name="theme-color" content="#08121b" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f6f8f9" media="(prefers-color-scheme: light)" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <link rel="canonical" href="https://himanshur-debug.github.io/" />
+
+  <meta property="og:title" content="Himanshu Rattan — .NET, C++17 &amp; Full-Stack Software Engineer" />
+  <meta property="og:description" content="Associate Software Developer I at Jackson Hewitt | .NET Core, C++17 Linux Systems, Full-Stack Web &amp; Flutter, and AWS." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://himanshur-debug.github.io" />
+  <meta property="og:url" content="https://himanshur-debug.github.io/" />
   <meta property="og:image" content="https://himanshur-debug.github.io/himanshu-portrait.jpg" />
+  <meta property="og:image:alt" content="Studio headshot portrait of Himanshu Rattan" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Himanshu Rattan — .NET, C++17 &amp; Full-Stack Software Engineer" />
+  <meta name="twitter:description" content="Associate Software Developer I at Jackson Hewitt | .NET Core, C++17 Linux Systems, Full-Stack Web &amp; Flutter, and AWS." />
+  <meta name="twitter:image" content="https://himanshur-debug.github.io/himanshu-portrait.jpg" />
+
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%2307111A'%3EHR%3C/text%3E%3C/svg%3E" />
+
+  <script src="theme-init.js?v=5"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Himanshu Rattan",
+    "url": "https://himanshur-debug.github.io/",
+    "image": "https://himanshur-debug.github.io/himanshu-portrait.jpg",
+    "jobTitle": "Associate Software Developer I",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "Jackson Hewitt"
+    },
+    "alumniOf": [
+      {
+        "@type": "EducationalOrganization",
+        "name": "Centre for Development of Advanced Computing (C-DAC)"
+      },
+      {
+        "@type": "EducationalOrganization",
+        "name": "Chandigarh University"
+      }
+    ],
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Pune",
+      "addressCountry": "IN"
+    },
+    "email": "mailto:himanshu.rattan01@gmail.com",
+    "sameAs": [
+      "https://github.com/Himanshur-debug",
+      "https://www.linkedin.com/in/himanshurattan/"
+    ],
+    "knowsAbout": [
+      ".NET Core",
+      "C#",
+      "C++17",
+      "Spring Boot",
+      "React",
+      "Flutter",
+      "AWS",
+      "Linux Networking"
+    ]
+  }
+  </script>
 </head>
 
 <body>
@@ -38,7 +97,7 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme" title="Toggle dark/light theme">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" aria-pressed="false" title="Toggle dark/light theme">
           <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
@@ -67,7 +126,7 @@
       </div>
     </div>
 
-    <div class="mobile-drawer" id="mobile-drawer" hidden>
+    <nav class="mobile-drawer" id="mobile-drawer" aria-label="Mobile navigation" hidden>
       <a href="#experience" class="mobile-link">Experience</a>
       <a href="#stack" class="mobile-link">Stack</a>
       <a href="#projects" class="mobile-link">Projects</a>
@@ -75,7 +134,7 @@
       <a href="#contact" class="mobile-link">Contact</a>
       <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="mobile-link mobile-link-accent">LinkedIn ↗</a>
       <a href="https://github.com/Himanshur-debug" target="_blank" rel="noopener noreferrer" class="mobile-link mobile-link-accent">GitHub ↗</a>
-    </div>
+    </nav>
   </header>
 
   <main id="main-content">
@@ -85,16 +144,17 @@
         <div class="hero-copy reveal">
           <p class="eyebrow">PUNE, INDIA // ASSOCIATE SDE I @ JACKSON HEWITT</p>
           <h1 class="hero-title">Himanshu Rattan.</h1>
-          <p class="hero-role" aria-live="polite">
+          <p class="hero-role">
+            <span class="sr-only">.NET Core &amp; Microservices Developer, C++17 Systems, Qt &amp; TLS Networking, Full-Stack (Spring, React &amp; Flutter), and AWS Certified Cloud Practitioner</span>
             <span class="role-prefix" aria-hidden="true">&gt;</span>
-            <span class="role-track">
-              <span class="role-sizer" id="role-sizer" aria-hidden="true">Full-Stack &middot; Spring, React &amp; Flutter&nbsp;</span>
-              <span class="role-live"><span id="typed-role">.NET Core &amp; Microservices Developer</span><span class="caret" aria-hidden="true"></span></span>
+            <span class="role-track" aria-hidden="true">
+              <span class="role-sizer" id="role-sizer">Full-Stack &middot; Spring, React &amp; Flutter&nbsp;</span>
+              <span class="role-live"><span id="typed-role">.NET Core &amp; Microservices Developer</span><span class="caret"></span></span>
             </span>
           </p>
           <p class="hero-summary">
             Software Engineer shipping high-throughput <strong>.NET / C# microservices</strong>,
-            <strong>multithreaded C++ Linux network tools</strong>, and <strong>full-stack web applications</strong>
+            <strong>multithreaded C++17 Linux network tools</strong>, and <strong>full-stack web &amp; mobile applications</strong>
             backed by <strong>AWS</strong>. Proven impact cutting API latency by 98%, processing 75k+ PDFs
             concurrently, and monitoring 1,000+ simultaneous clients.
           </p>
@@ -137,22 +197,23 @@
         <div class="hero-visual reveal">
           <div class="portrait-stage">
             <figure class="portrait-frame">
-              <img src="himanshu-portrait.jpg" alt="Portrait of Himanshu Rattan" width="460" height="500" fetchpriority="high" />
+              <img src="himanshu-portrait.jpg" alt="Studio headshot portrait of Himanshu Rattan" width="1472" height="1600" decoding="async" fetchpriority="high" />
             </figure>
 
-            <div class="code-card" aria-label="Developer summary snippet">
+            <div class="code-card" aria-label="C# developer profile summary">
               <div class="code-card-head">
-                <span class="dot dot-red"></span>
-                <span class="dot dot-amber"></span>
-                <span class="dot dot-green"></span>
+                <span class="dot dot-red" aria-hidden="true"></span>
+                <span class="dot dot-amber" aria-hidden="true"></span>
+                <span class="dot dot-green" aria-hidden="true"></span>
                 <span class="code-filename">EngineerProfile.cs</span>
               </div>
-              <pre class="code-body"><code><span class="tok-kw">public record</span> <span class="tok-type">HimanshuRattan</span>(
-  <span class="tok-prop">Role</span>:    <span class="tok-str">"SDE I @ Jackson Hewitt"</span>,
-  <span class="tok-prop">Backend</span>: <span class="tok-str">".NET Core · Spring · Node"</span>,
-  <span class="tok-prop">Systems</span>: <span class="tok-str">"C++ · Boost.Asio · Linux"</span>,
-  <span class="tok-prop">Cloud</span>:   <span class="tok-str">"AWS Certified · SQL"</span>
-);</code></pre>
+              <pre class="code-body"><code><span class="tok-kw">public sealed record</span> <span class="tok-type">EngineerProfile</span>
+{
+  <span class="tok-kw">public string</span> <span class="tok-prop">Role</span>    =&gt; <span class="tok-str">"SDE I @ Jackson Hewitt"</span>;
+  <span class="tok-kw">public string</span> <span class="tok-prop">Backend</span> =&gt; <span class="tok-str">".NET · Spring · Node"</span>;
+  <span class="tok-kw">public string</span> <span class="tok-prop">Systems</span> =&gt; <span class="tok-str">"C++17 · Qt · Linux"</span>;
+  <span class="tok-kw">public string</span> <span class="tok-prop">Cloud</span>   =&gt; <span class="tok-str">"AWS Certified · SQL"</span>;
+}</code></pre>
             </div>
           </div>
         </div>
@@ -164,7 +225,7 @@
       <div class="container">
         <div class="section-header reveal">
           <p class="section-kicker">01 / EXPERIENCE &amp; CREDENTIALS</p>
-          <h2 class="section-title">Production impact across .NET, C++ &amp; AWS.</h2>
+          <h2 class="section-title">Production impact across .NET, C++17 &amp; AWS.</h2>
           <p class="section-lead">
             Building mission-critical enterprise APIs, concurrent Linux systems, and AI workflow automation.
           </p>
@@ -177,7 +238,7 @@
                 <h3 class="exp-company">Jackson Hewitt</h3>
                 <p class="exp-role">Associate Software Developer I</p>
               </div>
-              <span class="exp-date">Sept 2025 – Present · Remote / Pune</span>
+              <span class="exp-date">Sep 2025 – Present · Remote/Pune</span>
             </div>
             <ul class="exp-list">
               <li>Shipped <strong>30+ Web APIs</strong> across in-house microservices and monolithic <code>.NET</code> applications.</li>
@@ -310,15 +371,20 @@
           </div>
 
           <div class="filter-bar" role="tablist" aria-label="Filter projects by category">
-            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true" id="filter-all">All</button>
-            <button type="button" class="filter-btn" data-filter="fullstack" role="tab" aria-selected="false" id="filter-fullstack">Full-Stack</button>
-            <button type="button" class="filter-btn" data-filter="systems" role="tab" aria-selected="false" id="filter-systems">C++ &amp; Systems</button>
-            <button type="button" class="filter-btn" data-filter="web-mobile" role="tab" aria-selected="false" id="filter-web-mobile">Web &amp; Mobile</button>
+            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true" aria-controls="projects-grid" tabindex="0" id="filter-all">All</button>
+            <button type="button" class="filter-btn" data-filter="fullstack" role="tab" aria-selected="false" aria-controls="projects-grid" tabindex="-1" id="filter-fullstack">Full-Stack</button>
+            <button type="button" class="filter-btn" data-filter="systems" role="tab" aria-selected="false" aria-controls="projects-grid" tabindex="-1" id="filter-systems">C++ &amp; Systems</button>
+            <button type="button" class="filter-btn" data-filter="web-mobile" role="tab" aria-selected="false" aria-controls="projects-grid" tabindex="-1" id="filter-web-mobile">Web &amp; Mobile</button>
           </div>
         </div>
 
-        <div class="projects-grid" id="projects-grid">
-          <!-- Rendered dynamically by script.js -->
+        <div class="projects-grid" id="projects-grid" role="tabpanel" aria-labelledby="filter-all">
+          <noscript>
+            <p class="noscript-note">
+              JavaScript is disabled. Browse all featured repositories directly on
+              <a href="https://github.com/Himanshur-debug?tab=repositories" class="inline-link">github.com/Himanshur-debug</a>.
+            </p>
+          </noscript>
         </div>
       </div>
     </section>
@@ -338,7 +404,7 @@
           <div class="gh-stats-row">
             <div class="gh-stat-card">
               <span class="gh-stat-label">Public Repositories</span>
-              <strong class="gh-stat-value" id="gh-public-repos">14</strong>
+              <strong class="gh-stat-value" id="gh-public-repos">15</strong>
             </div>
             <div class="gh-stat-card">
               <span class="gh-stat-label">Followers</span>
@@ -359,12 +425,17 @@
               <span class="gh-lang-title">Repository Language Distribution</span>
               <span class="gh-lang-status" id="gh-sync-status">Live GitHub data</span>
             </div>
-            <div class="gh-lang-bar" id="gh-lang-bar" aria-label="Language distribution bar"></div>
+            <div class="gh-lang-bar" id="gh-lang-bar" role="img" aria-label="Repository language distribution bar"></div>
             <div class="gh-lang-legend" id="gh-lang-legend"></div>
           </div>
 
           <div class="gh-recent-repos" id="gh-recent-repos">
-            <!-- Populated by script.js -->
+            <noscript>
+              <p class="noscript-note">
+                View recent repositories at
+                <a href="https://github.com/Himanshur-debug?tab=repositories" class="inline-link">github.com/Himanshur-debug</a>.
+              </p>
+            </noscript>
           </div>
         </div>
       </div>
@@ -399,7 +470,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="site-footer">
     <div class="container footer-inner">
       <p class="footer-copy">
         &copy; <span id="current-year">2026</span> Himanshu Rattan &middot; <em>"code and leave else on git"</em>
@@ -415,7 +486,7 @@
 
   <!-- Project Detail Modal -->
   <div class="modal-backdrop" id="project-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-dialog">
+    <div class="modal-dialog" tabindex="-1">
       <div class="modal-header">
         <div>
           <p class="modal-category" id="modal-category"></p>
@@ -446,7 +517,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5" defer></script>
 </body>
 
 </html>

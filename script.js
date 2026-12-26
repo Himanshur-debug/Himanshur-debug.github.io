@@ -3,6 +3,57 @@
 
   const GITHUB_USERNAME = 'Himanshur-debug';
   const CONTACT_EMAIL = 'himanshu.rattan01@gmail.com';
+  const GH_CACHE_KEY = 'himanshu-gh-telemetry-v2';
+  const GH_CACHE_TTL_MS = 15 * 60 * 1000;
+  const GH_FETCH_TIMEOUT_MS = 7000;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  /* ------------------------------------------------------------------------
+   * Safe Storage & URL Helpers (defends against strict privacy modes & XSS)
+   * ---------------------------------------------------------------------- */
+  function safeStorageGet(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage quota or SecurityError in sandboxed contexts
+    }
+  }
+
+  function safeHttpsUrl(rawUrl, requiredHost) {
+    try {
+      const parsed = new URL(String(rawUrl));
+      if (parsed.protocol !== 'https:') return null;
+      if (requiredHost && parsed.hostname !== requiredHost) return null;
+      return parsed.href;
+    } catch {
+      return null;
+    }
+  }
+
+  function createArrowIcon(size) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'M7 17L17 7M7 7h10v10');
+    svg.appendChild(path);
+    return svg;
+  }
 
   /* ------------------------------------------------------------------------
    * Curated Project Catalog (synced with latest upgraded GitHub repositories)
@@ -148,32 +199,30 @@
     repos: [
       {
         name: 'Travel_planner_init',
-        description: 'TravelGO 2.0 — Cross-platform Flutter (Android + iOS) travel planner with Riverpod & OWASP MASVS security hardening',
+        description: 'TravelGO 2.0 — Cross-platform Flutter (Android & iOS) travel planner with Riverpod, Material 3 & OWASP MASVS security',
         language: 'Dart',
         html_url: 'https://github.com/Himanshur-debug/Travel_planner_init',
-        updated_at: '2026-12-22T21:45:47Z'
+        pushed_at: '2026-12-22T21:45:47Z'
       },
       {
         name: 'Monitoring-System',
-        description: 'Async TLS WebSocket (wss://) C++ / Qt5-Qt6 client-server telemetry suite with Boost.Beast, OpenSSL & MySQL',
+        description: 'Async TLS WebSocket (wss://) C++ / Qt5-Qt6 system monitoring suite with Boost.Beast, OpenSSL, QtCharts & MySQL',
         language: 'C++',
         html_url: 'https://github.com/Himanshur-debug/Monitoring-System',
-        updated_at: '2026-12-22T07:31:38Z'
+        pushed_at: '2026-12-22T07:31:38Z'
       },
       {
         name: 'ChatCLI-SP-',
-        description: 'Hardened C++17 event-driven poll() LAN chat with HMAC-SHA256 auth and zero-dependency interactive Terminal UI',
+        description: 'Hardened C++17 event-driven poll() LAN chat with HMAC-SHA256 room auth, DoS defenses & zero-dependency Terminal UI',
         language: 'C++',
         html_url: 'https://github.com/Himanshur-debug/ChatCLI-SP-',
-        updated_at: '2026-12-22T06:36:42Z'
+        pushed_at: '2026-12-22T06:36:42Z'
       }
     ],
     languages: {
-      'C++': 6,
+      'C++': 4,
       JavaScript: 2,
       Dart: 1,
-      Python: 1,
-      CSS: 1,
       HTML: 1,
       Shell: 1
     }
@@ -194,43 +243,69 @@
   };
 
   /* ------------------------------------------------------------------------
-   * Theme Toggle (Dark / Light with localStorage persistence)
+   * Theme Toggle (Synced with theme-init.js & accessible aria state)
    * ---------------------------------------------------------------------- */
   const root = document.documentElement;
   const themeToggle = document.getElementById('theme-toggle');
 
-  const storedTheme = localStorage.getItem('himanshu-theme');
-  if (storedTheme === 'light' || storedTheme === 'dark') {
-    root.setAttribute('data-theme', storedTheme);
+  function syncThemeButton() {
+    if (!themeToggle) return;
+    const isLight = root.getAttribute('data-theme') === 'light';
+    themeToggle.setAttribute('aria-pressed', String(isLight));
+    themeToggle.setAttribute(
+      'aria-label',
+      isLight ? 'Switch to dark theme' : 'Switch to light theme'
+    );
   }
+
+  syncThemeButton();
 
   themeToggle?.addEventListener('click', () => {
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
-    localStorage.setItem('himanshu-theme', next);
+    safeStorageSet('himanshu-theme', next);
+    syncThemeButton();
   });
 
   /* ------------------------------------------------------------------------
-   * Mobile Menu Drawer
+   * Mobile Menu Drawer (Escape, outside click, and desktop resize reset)
    * ---------------------------------------------------------------------- */
   const menuToggle = document.getElementById('menu-toggle');
   const mobileDrawer = document.getElementById('mobile-drawer');
+  const siteHeader = document.getElementById('site-header');
+
+  function closeMobileDrawer(restoreFocus = false) {
+    if (!mobileDrawer || mobileDrawer.hidden) return;
+    mobileDrawer.hidden = true;
+    menuToggle?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) menuToggle?.focus();
+  }
 
   menuToggle?.addEventListener('click', () => {
+    if (!mobileDrawer) return;
     const isOpen = !mobileDrawer.hidden;
     mobileDrawer.hidden = isOpen;
     menuToggle.setAttribute('aria-expanded', String(!isOpen));
   });
 
   mobileDrawer?.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => {
-      mobileDrawer.hidden = true;
-      menuToggle?.setAttribute('aria-expanded', 'false');
-    });
+    link.addEventListener('click', () => closeMobileDrawer(false));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!mobileDrawer || mobileDrawer.hidden) return;
+    if (siteHeader && !siteHeader.contains(e.target)) {
+      closeMobileDrawer(false);
+    }
+  });
+
+  const desktopMq = window.matchMedia('(min-width: 721px)');
+  desktopMq.addEventListener?.('change', (e) => {
+    if (e.matches) closeMobileDrawer(false);
   });
 
   /* ------------------------------------------------------------------------
-   * Role Typer Animation (Zero External Dependency)
+   * Role Typer Animation (Zero-CLS ghost sizer, live reduced-motion & tab pause)
    * ---------------------------------------------------------------------- */
   const typedEl = document.getElementById('typed-role');
   const sizerEl = document.getElementById('role-sizer');
@@ -247,54 +322,84 @@
     roles.slice(1).forEach((role) => {
       const ghost = document.createElement('span');
       ghost.className = 'role-sizer';
-      ghost.setAttribute('aria-hidden', 'true');
       ghost.textContent = `${role}\u00A0`;
       track.insertBefore(ghost, sizerEl.nextSibling);
     });
   }
 
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (typedEl && !prefersReducedMotion) {
-    let roleIdx = 0;
-    let charIdx = roles[0].length;
-    let deleting = false;
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let typerTimer = null;
+  let roleIdx = 0;
+  let charIdx = roles[0].length;
+  let deleting = true;
 
-    const tick = () => {
+  function stopTyper(resetToFirst = false) {
+    if (typerTimer !== null) {
+      clearTimeout(typerTimer);
+      typerTimer = null;
+    }
+    if (resetToFirst && typedEl) {
+      roleIdx = 0;
+      charIdx = roles[0].length;
+      deleting = true;
+      typedEl.textContent = roles[0];
+    }
+  }
+
+  function scheduleTyper(delay) {
+    if (reducedMotionQuery.matches || document.hidden || !typedEl) return;
+    typerTimer = window.setTimeout(() => {
       const current = roles[roleIdx];
       if (!deleting) {
         charIdx++;
         typedEl.textContent = current.slice(0, charIdx);
         if (charIdx === current.length) {
           deleting = true;
-          setTimeout(tick, 2200);
+          scheduleTyper(2200);
           return;
         }
-        setTimeout(tick, 50);
+        scheduleTyper(50);
       } else {
         charIdx--;
         typedEl.textContent = current.slice(0, charIdx);
         if (charIdx === 0) {
           deleting = false;
           roleIdx = (roleIdx + 1) % roles.length;
-          setTimeout(tick, 320);
+          scheduleTyper(320);
           return;
         }
-        setTimeout(tick, 26);
+        scheduleTyper(26);
       }
-    };
-
-    setTimeout(() => {
-      deleting = true;
-      tick();
-    }, 2400);
+    }, delay);
   }
 
+  if (typedEl && !reducedMotionQuery.matches) {
+    scheduleTyper(2400);
+  }
+
+  reducedMotionQuery.addEventListener?.('change', (e) => {
+    if (e.matches) {
+      stopTyper(true);
+    } else {
+      scheduleTyper(1200);
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopTyper(false);
+    } else if (!reducedMotionQuery.matches) {
+      scheduleTyper(600);
+    }
+  });
+
   /* ------------------------------------------------------------------------
-   * Projects Rendering, Filtering & Modal
+   * Projects Rendering (Safe DOM Construction), WAI-ARIA Tabs & Modal Focus Trap
    * ---------------------------------------------------------------------- */
   const projectsGrid = document.getElementById('projects-grid');
-  const filterButtons = document.querySelectorAll('.filter-btn');
+  const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
   const modalBackdrop = document.getElementById('project-modal');
+  const modalDialog = modalBackdrop?.querySelector('.modal-dialog');
   const modalCategory = document.getElementById('modal-category');
   const modalTitle = document.getElementById('modal-title');
   const modalDesc = document.getElementById('modal-desc');
@@ -303,42 +408,141 @@
   const modalRepoLink = document.getElementById('modal-repo-link');
   const modalClose = document.getElementById('modal-close');
   const modalDismiss = document.getElementById('modal-dismiss-btn');
+  const backgroundLandmarks = [
+    document.getElementById('site-header'),
+    document.getElementById('main-content'),
+    document.getElementById('site-footer')
+  ].filter(Boolean);
 
   let lastFocusedTrigger = null;
+
+  function buildProjectCard(project) {
+    const article = document.createElement('article');
+    article.className = 'project-card';
+    article.dataset.projectId = project.id;
+
+    const top = document.createElement('div');
+    top.className = 'project-card-top';
+
+    const meta = document.createElement('span');
+    meta.className = 'project-meta';
+    meta.textContent = project.categoryLabel;
+    top.appendChild(meta);
+
+    if (project.featured) {
+      const badge = document.createElement('span');
+      badge.className = 'project-featured-tag';
+      badge.textContent = 'Featured';
+      top.appendChild(badge);
+    }
+
+    const title = document.createElement('h3');
+    title.className = 'project-title';
+    title.textContent = project.title;
+
+    const desc = document.createElement('p');
+    desc.className = 'project-desc';
+    desc.textContent = project.summary;
+
+    const tagsWrap = document.createElement('div');
+    tagsWrap.className = 'project-tags';
+    project.tags.forEach((t) => {
+      const tag = document.createElement('span');
+      tag.className = 'project-tag';
+      tag.textContent = t;
+      tagsWrap.appendChild(tag);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'project-actions';
+
+    const safeUrl = safeHttpsUrl(project.repoUrl, 'github.com');
+    if (safeUrl) {
+      const link = document.createElement('a');
+      link.href = safeUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'project-link';
+
+      const linkText = document.createElement('span');
+      linkText.textContent = 'Source Code';
+      link.appendChild(linkText);
+      link.appendChild(createArrowIcon(14));
+      actions.appendChild(link);
+    }
+
+    const detailsBtn = document.createElement('button');
+    detailsBtn.type = 'button';
+    detailsBtn.className = 'details-btn';
+    detailsBtn.dataset.openModal = project.id;
+    detailsBtn.textContent = 'Details \u2192';
+    actions.appendChild(detailsBtn);
+
+    article.append(top, title, desc, tagsWrap, actions);
+    return article;
+  }
 
   function renderProjects(filter = 'all') {
     if (!projectsGrid) return;
     const list =
       filter === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === filter);
 
-    projectsGrid.innerHTML = list
-      .map(
-        (project) => `
-      <article class="project-card" data-project-id="${project.id}">
-        <div class="project-card-top">
-          <span class="project-meta">${project.categoryLabel}</span>
-          ${project.featured ? '<span class="project-featured-tag">Featured</span>' : ''}
-        </div>
-        <h3 class="project-title">${project.title}</h3>
-        <p class="project-desc">${project.summary}</p>
-        <div class="project-tags">
-          ${project.tags.map((t) => `<span class="project-tag">${t}</span>`).join('')}
-        </div>
-        <div class="project-actions">
-          <a href="${project.repoUrl}" target="_blank" rel="noopener noreferrer" class="project-link">
-            <span>Source Code</span>
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 17L17 7M7 7h10v10"></path>
-            </svg>
-          </a>
-          <button type="button" class="details-btn" data-open-modal="${project.id}">
-            Details &rarr;
-          </button>
-        </div>
-      </article>
-    `
+    const frag = document.createDocumentFragment();
+    if (!list.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = 'No projects match this category yet.';
+      frag.appendChild(empty);
+    } else {
+      list.forEach((project) => frag.appendChild(buildProjectCard(project)));
+    }
+    projectsGrid.replaceChildren(frag);
+  }
+
+  function activateFilterTab(btn, focusTab = false) {
+    filterButtons.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', String(active));
+      b.setAttribute('tabindex', active ? '0' : '-1');
+    });
+    if (projectsGrid && btn.id) {
+      projectsGrid.setAttribute('aria-labelledby', btn.id);
+    }
+    renderProjects(btn.dataset.filter);
+    if (focusTab) btn.focus();
+  }
+
+  filterButtons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => activateFilterTab(btn, false));
+    btn.addEventListener('keydown', (e) => {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % filterButtons.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + filterButtons.length) % filterButtons.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = filterButtons.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        activateFilterTab(filterButtons[nextIdx], true);
+      }
+    });
+  });
+
+  function setBackgroundInert(isInert) {
+    backgroundLandmarks.forEach((el) => {
+      if ('inert' in el) el.inert = isInert;
+      if (isInert) el.setAttribute('aria-hidden', 'true');
+      else el.removeAttribute('aria-hidden');
+    });
+  }
+
+  function getFocusableInModal() {
+    if (!modalDialog) return [];
+    return Array.from(
+      modalDialog.querySelectorAll(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
       )
-      .join('');
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
   }
 
   function openProjectModal(projectId, triggerEl) {
@@ -346,15 +550,38 @@
     if (!project || !modalBackdrop) return;
 
     lastFocusedTrigger = triggerEl || null;
-    modalCategory.textContent = project.categoryLabel;
-    modalTitle.textContent = project.title;
-    modalDesc.textContent = project.summary;
-    modalHighlights.innerHTML = project.highlights.map((h) => `<li>${h}</li>`).join('');
-    modalTags.innerHTML = project.tags
-      .map((t) => `<span class="project-tag">${t}</span>`)
-      .join('');
-    modalRepoLink.href = project.repoUrl;
+    if (modalCategory) modalCategory.textContent = project.categoryLabel;
+    if (modalTitle) modalTitle.textContent = project.title;
+    if (modalDesc) modalDesc.textContent = project.summary;
 
+    if (modalHighlights) {
+      const hFrag = document.createDocumentFragment();
+      project.highlights.forEach((h) => {
+        const li = document.createElement('li');
+        li.textContent = h;
+        hFrag.appendChild(li);
+      });
+      modalHighlights.replaceChildren(hFrag);
+    }
+
+    if (modalTags) {
+      const tFrag = document.createDocumentFragment();
+      project.tags.forEach((t) => {
+        const span = document.createElement('span');
+        span.className = 'project-tag';
+        span.textContent = t;
+        tFrag.appendChild(span);
+      });
+      modalTags.replaceChildren(tFrag);
+    }
+
+    if (modalRepoLink) {
+      const safeUrl = safeHttpsUrl(project.repoUrl, 'github.com');
+      modalRepoLink.href = safeUrl || '#';
+      modalRepoLink.hidden = !safeUrl;
+    }
+
+    setBackgroundInert(true);
     modalBackdrop.hidden = false;
     document.body.style.overflow = 'hidden';
     modalClose?.focus();
@@ -364,20 +591,9 @@
     if (!modalBackdrop || modalBackdrop.hidden) return;
     modalBackdrop.hidden = true;
     document.body.style.overflow = '';
+    setBackgroundInert(false);
     lastFocusedTrigger?.focus();
   }
-
-  filterButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      filterButtons.forEach((b) => {
-        b.classList.remove('is-active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      btn.classList.add('is-active');
-      btn.setAttribute('aria-selected', 'true');
-      renderProjects(btn.dataset.filter);
-    });
-  });
 
   projectsGrid?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-open-modal]');
@@ -391,16 +607,38 @@
   modalBackdrop?.addEventListener('click', (e) => {
     if (e.target === modalBackdrop) closeProjectModal();
   });
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeProjectModal();
+    if (e.key === 'Escape') {
+      if (modalBackdrop && !modalBackdrop.hidden) {
+        closeProjectModal();
+      } else if (mobileDrawer && !mobileDrawer.hidden) {
+        closeMobileDrawer(true);
+      }
+      return;
+    }
+
+    if (e.key === 'Tab' && modalBackdrop && !modalBackdrop.hidden) {
+      const focusables = getFocusableInModal();
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   });
 
   renderProjects('all');
 
   /* ------------------------------------------------------------------------
-   * Live GitHub Telemetry (with immediate fallback rendering)
+   * Live GitHub Telemetry (XSS-Safe DOM, 15-min TTL Cache, Timeout & Rate-Limit)
    * ---------------------------------------------------------------------- */
-  function renderGitHubSection(data, isLive) {
+  function renderGitHubSection(data, statusLabel) {
     const reposEl = document.getElementById('gh-public-repos');
     const followersEl = document.getElementById('gh-followers');
     const followingEl = document.getElementById('gh-following');
@@ -413,12 +651,10 @@
     if (reposEl) reposEl.textContent = String(data.public_repos);
     if (followersEl) followersEl.textContent = String(data.followers);
     if (followingEl) followingEl.textContent = String(data.following);
-    if (statusEl) {
-      statusEl.textContent = isLive ? 'Synced live from GitHub API' : 'Cached GitHub snapshot';
-    }
+    if (statusEl) statusEl.textContent = statusLabel;
 
-    const entries = Object.entries(data.languages)
-      .filter(([lang]) => lang && lang !== 'Hack')
+    const entries = Object.entries(data.languages || {})
+      .filter(([lang, count]) => lang && lang.toLowerCase() !== 'hack' && count > 0)
       .sort((a, b) => b[1] - a[1]);
     const total = entries.reduce((sum, [, count]) => sum + count, 0) || 1;
 
@@ -430,122 +666,270 @@
     }
 
     if (langBarEl && langLegendEl) {
-      langBarEl.innerHTML = entries
-        .map(([lang, count]) => {
-          const pct = ((count / total) * 100).toFixed(1);
-          const color = LANG_COLORS[lang] || LANG_COLORS.Other;
-          return `<div class="gh-lang-segment" style="width:${pct}%;background:${color};" title="${lang}: ${pct}%"></div>`;
-        })
-        .join('');
+      const barFrag = document.createDocumentFragment();
+      const legFrag = document.createDocumentFragment();
+      const ariaParts = [];
 
-      langLegendEl.innerHTML = entries
-        .map(([lang, count]) => {
-          const pct = Math.round((count / total) * 100);
-          const color = LANG_COLORS[lang] || LANG_COLORS.Other;
-          return `
-            <span class="gh-legend-item">
-              <span class="gh-legend-swatch" style="background:${color};"></span>
-              <span>${lang} (${pct}%)</span>
-            </span>
-          `;
-        })
-        .join('');
+      entries.forEach(([lang, count]) => {
+        const pctNum = (count / total) * 100;
+        const pctText = pctNum.toFixed(1);
+        const pctRound = Math.round(pctNum);
+        const color = LANG_COLORS[lang] || LANG_COLORS.Other;
+        ariaParts.push(`${lang} ${pctRound}%`);
+
+        const seg = document.createElement('div');
+        seg.className = 'gh-lang-segment';
+        seg.style.width = `${pctText}%`;
+        seg.style.backgroundColor = color;
+        seg.title = `${lang}: ${pctText}%`;
+        barFrag.appendChild(seg);
+
+        const item = document.createElement('span');
+        item.className = 'gh-legend-item';
+
+        const swatch = document.createElement('span');
+        swatch.className = 'gh-legend-swatch';
+        swatch.style.backgroundColor = color;
+
+        const label = document.createElement('span');
+        label.textContent = `${lang} (${pctRound}%)`;
+
+        item.append(swatch, label);
+        legFrag.appendChild(item);
+      });
+
+      langBarEl.replaceChildren(barFrag);
+      langBarEl.setAttribute(
+        'aria-label',
+        ariaParts.length
+          ? `Repository language distribution: ${ariaParts.join(', ')}`
+          : 'Repository language distribution'
+      );
+      langLegendEl.replaceChildren(legFrag);
     }
 
     if (recentReposEl) {
-      recentReposEl.innerHTML = data.repos
-        .slice(0, 3)
-        .map((repo) => {
-          const updated = repo.updated_at
-            ? new Date(repo.updated_at).toLocaleDateString('en-US', {
+      const repoFrag = document.createDocumentFragment();
+      (data.repos || []).slice(0, 3).forEach((repo) => {
+        const safeUrl = safeHttpsUrl(repo.html_url, 'github.com');
+        if (!safeUrl) return;
+
+        const tile = document.createElement('a');
+        tile.href = safeUrl;
+        tile.target = '_blank';
+        tile.rel = 'noopener noreferrer';
+        tile.className = 'gh-repo-tile';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'gh-repo-name';
+        nameEl.textContent = `${repo.name || 'Repository'} \u2197`;
+
+        const descEl = document.createElement('p');
+        descEl.className = 'gh-repo-desc';
+        descEl.textContent =
+          repo.description && String(repo.description).trim()
+            ? String(repo.description).trim()
+            : 'Public software engineering repository on GitHub.';
+
+        const foot = document.createElement('div');
+        foot.className = 'gh-repo-foot';
+
+        const langSpan = document.createElement('span');
+        langSpan.textContent = repo.language || 'Code';
+
+        const dateRaw = repo.pushed_at || repo.updated_at;
+        const parsedDate = dateRaw ? new Date(dateRaw) : null;
+        const updatedLabel =
+          parsedDate && !Number.isNaN(parsedDate.getTime())
+            ? `Updated ${parsedDate.toLocaleDateString('en-US', {
                 month: 'short',
                 year: 'numeric'
-              })
+              })}`
             : '';
-          const desc =
-            repo.description && repo.description.trim()
-              ? repo.description
-              : 'Public software engineering repository on GitHub.';
-          return `
-            <a href="${repo.html_url}" target="_blank" rel="noopener noreferrer" class="gh-repo-tile">
-              <span class="gh-repo-name">${repo.name} &nearr;</span>
-              <p class="gh-repo-desc">${desc}</p>
-              <div class="gh-repo-foot">
-                <span>${repo.language || 'Code'}</span>
-                <span>Updated ${updated}</span>
-              </div>
-            </a>
-          `;
-        })
-        .join('');
+
+        const dateSpan = document.createElement('span');
+        dateSpan.textContent = updatedLabel;
+
+        foot.append(langSpan, dateSpan);
+        tile.append(nameEl, descEl, foot);
+        repoFrag.appendChild(tile);
+      });
+      recentReposEl.replaceChildren(repoFrag);
     }
   }
 
-  renderGitHubSection(FALLBACK_GITHUB, false);
+  function readCachedGitHub() {
+    const raw = safeStorageGet(GH_CACHE_KEY);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.expiresAt === 'number' && parsed.data) {
+        return parsed;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  const cachedGh = readCachedGitHub();
+  if (cachedGh) {
+    renderGitHubSection(cachedGh.data, 'Synced from GitHub (cached)');
+  } else {
+    renderGitHubSection(FALLBACK_GITHUB, 'Cached GitHub snapshot');
+  }
 
   async function syncGitHubLive() {
+    const now = Date.now();
+    if (cachedGh && now < cachedGh.expiresAt) return;
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+      ? window.setTimeout(() => controller.abort(), GH_FETCH_TIMEOUT_MS)
+      : null;
+
     try {
+      const fetchOpts = {
+        headers: { Accept: 'application/vnd.github+json' },
+        signal: controller?.signal
+      };
       const [userRes, reposRes] = await Promise.all([
-        fetch(`https://api.github.com/users/${GITHUB_USERNAME}`),
-        fetch(`https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=pushed&per_page=30`)
+        fetch(`https://api.github.com/users/${GITHUB_USERNAME}`, fetchOpts),
+        fetch(
+          `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=pushed&per_page=100`,
+          fetchOpts
+        )
       ]);
+
+      // Respect GitHub rate limits by caching backoff until reset timestamp
+      if (userRes.status === 403 || reposRes.status === 403) {
+        const resetSec = Number(
+          reposRes.headers.get('X-RateLimit-Reset') ||
+            userRes.headers.get('X-RateLimit-Reset') ||
+            0
+        );
+        const backoffUntil =
+          resetSec > 0 ? resetSec * 1000 : now + GH_CACHE_TTL_MS;
+        safeStorageSet(
+          GH_CACHE_KEY,
+          JSON.stringify({
+            expiresAt: backoffUntil,
+            data: cachedGh?.data || FALLBACK_GITHUB
+          })
+        );
+        return;
+      }
+
       if (!userRes.ok || !reposRes.ok) return;
 
       const user = await userRes.json();
       const repos = await reposRes.json();
       if (!Array.isArray(repos)) return;
 
+      const portfolioRepo = `${GITHUB_USERNAME}.github.io`;
+      const relevantRepos = repos.filter(
+        (r) =>
+          r &&
+          r.name !== GITHUB_USERNAME &&
+          r.name !== portfolioRepo &&
+          (!r.fork || r.name === 'Monitoring-System')
+      );
+
       const languages = {};
-      repos.forEach((r) => {
+      relevantRepos.forEach((r) => {
         if (r.language) {
           languages[r.language] = (languages[r.language] || 0) + 1;
         }
       });
 
-      const ownRepos = repos
-        .filter((r) => r.name !== GITHUB_USERNAME && r.name !== `${GITHUB_USERNAME}.github.io`)
-        .slice(0, 3);
+      const topRecent = relevantRepos.slice(0, 3).map((r) => ({
+        name: r.name,
+        description: r.description,
+        language: r.language,
+        html_url: r.html_url,
+        pushed_at: r.pushed_at || r.updated_at
+      }));
 
-      renderGitHubSection(
-        {
-          public_repos: user.public_repos ?? FALLBACK_GITHUB.public_repos,
-          followers: user.followers ?? FALLBACK_GITHUB.followers,
-          following: user.following ?? FALLBACK_GITHUB.following,
-          repos: ownRepos.length ? ownRepos : FALLBACK_GITHUB.repos,
-          languages: Object.keys(languages).length ? languages : FALLBACK_GITHUB.languages
-        },
-        true
+      const freshData = {
+        public_repos: user.public_repos ?? FALLBACK_GITHUB.public_repos,
+        followers: user.followers ?? FALLBACK_GITHUB.followers,
+        following: user.following ?? FALLBACK_GITHUB.following,
+        repos: topRecent.length ? topRecent : FALLBACK_GITHUB.repos,
+        languages: Object.keys(languages).length ? languages : FALLBACK_GITHUB.languages
+      };
+
+      safeStorageSet(
+        GH_CACHE_KEY,
+        JSON.stringify({
+          expiresAt: now + GH_CACHE_TTL_MS,
+          data: freshData
+        })
       );
+      renderGitHubSection(freshData, 'Synced live from GitHub API');
     } catch {
-      // Fallback snapshot already rendered cleanly
+      // Fallback or cached snapshot already rendered cleanly
+    } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId);
     }
   }
 
   syncGitHubLive();
 
   /* ------------------------------------------------------------------------
-   * Copy Email button & Active Nav Highlight & Scroll Reveal
+   * Copy Email (with race-free timer + legacy textarea fallback)
    * ---------------------------------------------------------------------- */
   const copyBtn = document.getElementById('copy-email-btn');
   const copyFeedback = document.getElementById('copy-feedback');
+  let copyTimer = null;
+
+  function showCopyFeedback(msg) {
+    if (!copyFeedback) return;
+    copyFeedback.textContent = msg;
+    if (copyTimer !== null) clearTimeout(copyTimer);
+    copyTimer = window.setTimeout(() => {
+      copyFeedback.textContent = '';
+      copyTimer = null;
+    }, 2400);
+  }
+
+  function legacyCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.className = 'sr-only';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
 
   copyBtn?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(CONTACT_EMAIL);
-      copyFeedback.textContent = 'Email copied!';
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(CONTACT_EMAIL);
+        showCopyFeedback('Email copied!');
+        return;
+      }
     } catch {
-      copyFeedback.textContent = CONTACT_EMAIL;
+      // Fall through to legacy textarea copy
     }
-    setTimeout(() => {
-      if (copyFeedback) copyFeedback.textContent = '';
-    }, 2400);
+    showCopyFeedback(legacyCopy(CONTACT_EMAIL) ? 'Email copied!' : `Copy: ${CONTACT_EMAIL}`);
   });
 
   const yearEl = document.getElementById('current-year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
+  /* ------------------------------------------------------------------------
+   * Scroll Reveal & Active Nav Tracking (with bottom-of-page #contact fix)
+   * ---------------------------------------------------------------------- */
   const revealEls = document.querySelectorAll('.reveal');
-  if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+  if (!reducedMotionQuery.matches && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -562,22 +946,47 @@
     revealEls.forEach((el) => el.classList.add('is-visible'));
   }
 
-  const navLinks = document.querySelectorAll('.nav-link');
-  const sections = document.querySelectorAll('main section[id]');
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  const sections = Array.from(document.querySelectorAll('main section[id]'));
+
+  function setActiveNav(sectionId) {
+    navLinks.forEach((link) => {
+      const isMatch = link.getAttribute('href') === `#${sectionId}`;
+      link.classList.toggle('is-active', isMatch);
+      if (isMatch) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
   if ('IntersectionObserver' in window && sections.length) {
     const navObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            const id = entry.target.getAttribute('id');
-            navLinks.forEach((link) => {
-              link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`);
-            });
+            setActiveNav(entry.target.getAttribute('id'));
           }
         });
       },
       { rootMargin: '-40% 0px -50% 0px' }
     );
     sections.forEach((sec) => navObserver.observe(sec));
+
+    let scrollRaf = null;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (scrollRaf !== null) return;
+        scrollRaf = window.requestAnimationFrame(() => {
+          scrollRaf = null;
+          const nearBottom =
+            window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 48;
+          if (nearBottom) {
+            const lastSec = sections[sections.length - 1];
+            if (lastSec) setActiveNav(lastSec.getAttribute('id'));
+          }
+        });
+      },
+      { passive: true }
+    );
   }
 })();
