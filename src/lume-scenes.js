@@ -17,17 +17,8 @@ import { Scene } from 'lume/dist/core/Scene.js';
 import { Element3D } from 'lume/dist/core/Element3D.js';
 import { AmbientLight } from 'lume/dist/lights/AmbientLight.js';
 import { PointLight } from 'lume/dist/lights/PointLight.js';
-import { Box } from 'lume/dist/meshes/Box.js';
-import { Sphere } from 'lume/dist/meshes/Sphere.js';
-import { Torus } from 'lume/dist/meshes/Torus.js';
-// Required side-effect imports: LUME Mesh subclasses declare initialBehaviors
-// strings ('box', 'sphere', 'torus', 'physical') without importing them directly.
-import 'lume/dist/behaviors/mesh-behaviors/geometries/BoxGeometryBehavior.js';
-import 'lume/dist/behaviors/mesh-behaviors/geometries/SphereGeometryBehavior.js';
-import 'lume/dist/behaviors/mesh-behaviors/geometries/TorusGeometryBehavior.js';
-import 'lume/dist/behaviors/mesh-behaviors/materials/PhysicalMaterialBehavior.js';
 
-const LUME_ELEMENTS = [Scene, Element3D, AmbientLight, PointLight, Box, Sphere, Torus];
+const LUME_ELEMENTS = [Scene, Element3D, AmbientLight, PointLight];
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const HERO_TILT_MAX_DEG = 5.5;
@@ -65,10 +56,6 @@ const THEME_PALETTES = Object.freeze({
     keyIntensity: 680,
     rimColor: '#38bdf8',
     rimIntensity: 380,
-    coreSphereColor: '#14b8a6',
-    coreSphereOpacity: 0.24,
-    coreTorusColor: '#38bdf8',
-    coreTorusOpacity: 0.34,
     heroTorusColor: '#0d9488',
     heroTorusOpacity: 0.42,
     heroTorusRoughness: 0.65,
@@ -85,10 +72,6 @@ const THEME_PALETTES = Object.freeze({
     keyIntensity: 480,
     rimColor: '#0284c7',
     rimIntensity: 260,
-    coreSphereColor: '#0f766e',
-    coreSphereOpacity: 0.18,
-    coreTorusColor: '#0369a1',
-    coreTorusOpacity: 0.26,
     heroTorusColor: '#0f766e',
     heroTorusOpacity: 0.26,
     heroTorusRoughness: 0.72,
@@ -384,10 +367,6 @@ function interpolatePalette(from, to, t) {
     keyIntensity: lerpNumber(from.keyIntensity, to.keyIntensity, t),
     rimColor: lerpHex(from.rimColor, to.rimColor, t),
     rimIntensity: lerpNumber(from.rimIntensity, to.rimIntensity, t),
-    coreSphereColor: lerpHex(from.coreSphereColor, to.coreSphereColor, t),
-    coreSphereOpacity: lerpNumber(from.coreSphereOpacity, to.coreSphereOpacity, t),
-    coreTorusColor: lerpHex(from.coreTorusColor, to.coreTorusColor, t),
-    coreTorusOpacity: lerpNumber(from.coreTorusOpacity, to.coreTorusOpacity, t),
     heroTorusColor: lerpHex(from.heroTorusColor, to.heroTorusColor, t),
     heroTorusOpacity: lerpNumber(from.heroTorusOpacity, to.heroTorusOpacity, t),
     heroTorusRoughness: lerpNumber(from.heroTorusRoughness, to.heroTorusRoughness, t),
@@ -397,22 +376,6 @@ function interpolatePalette(from, to, t) {
     heroBoxRoughness: lerpNumber(from.heroBoxRoughness, to.heroBoxRoughness, t),
     heroBoxMetalness: lerpNumber(from.heroBoxMetalness, to.heroBoxMetalness, t),
   };
-}
-
-function setMeshMaterial(el, color, opacity, roughness, metalness) {
-  if (!el) return;
-  el.setAttribute('color', color);
-  el.setAttribute('material-opacity', opacity.toFixed(3));
-  if (typeof roughness === 'number') el.setAttribute('roughness', roughness.toFixed(2));
-  if (typeof metalness === 'number') el.setAttribute('metalness', metalness.toFixed(2));
-  try {
-    el.color = color;
-    el.materialOpacity = opacity;
-    if (typeof roughness === 'number') el.roughness = roughness;
-    if (typeof metalness === 'number') el.metalness = metalness;
-  } catch {
-    // Attributes remain authoritative before upgrade
-  }
 }
 
 function setLightProps(el, color, intensity) {
@@ -779,8 +742,6 @@ function applyCarouselPalette(state, p) {
   setLightProps(state.ambientLight, p.ambientColor, p.ambientIntensity);
   setLightProps(state.keyLight, p.keyColor, p.keyIntensity);
   setLightProps(state.rimLight, p.rimColor, p.rimIntensity);
-  setMeshMaterial(state.coreSphere, p.coreSphereColor, p.coreSphereOpacity, 0.78, 0.1);
-  setMeshMaterial(state.coreTorus, p.coreTorusColor, p.coreTorusOpacity, 0.7, 0.18);
 }
 
 function getCarouselResult(state) {
@@ -796,6 +757,11 @@ function getCarouselResult(state) {
   };
 }
 
+function wrapIndex(i, count) {
+  if (count <= 0) return 0;
+  return ((i % count) + count) % count;
+}
+
 function circularDistance(i, active, count) {
   if (count <= 1) return 0;
   if (count === 2) return i === active ? 0 : 1;
@@ -803,20 +769,120 @@ function circularDistance(i, active, count) {
   return Math.min(diff, count - diff);
 }
 
-function computeTargetAngle(state) {
-  const count = state.projects.length;
+function signedCircularOffset(i, pos, count) {
   if (count <= 1) return 0;
-  if (count === 2) {
-    // Dual front arc: index 0 -> +30°, index 1 -> -30°
-    return state.activeIndex === 0 ? 30 : -30;
-  }
-  return -state.activeIndex * (360 / count);
+  if (count === 2) return i - pos;
+  let d = ((i - pos) % count + count) % count;
+  if (d > count / 2) d -= count;
+  return d;
 }
 
-function normalizeAngleDelta(target, current) {
-  let delta = ((target - current + 540) % 360) - 180;
-  if (delta < -180) delta += 360;
+function normalizePosDelta(target, current, count) {
+  if (count <= 1) return 0;
+  let delta = ((target - current) % count + count) % count;
+  if (delta > count / 2) delta -= count;
   return delta;
+}
+
+function getMaxVisibleDistance(stageW) {
+  if (stageW >= 960) return 2;
+  if (stageW >= 640) return 1;
+  return 0;
+}
+
+function evaluateFanSlot(rawD, stageW) {
+  const d = Math.abs(rawD) < 0.0005 ? 0 : rawD;
+  const absD = Math.abs(d);
+  const sign = d === 0 ? 0 : Math.sign(d);
+
+  if (absD === 0) {
+    return { x: 0, z: 0, rotY: 0, opacity: 1, scrim: 0, scale: 1, zIndex: 30, visible: true };
+  }
+
+  if (stageW >= 960) {
+    // Desktop: 5 visible cards simultaneously (-2, -1, 0, +1, +2)
+    // Visible cards stay opaque (opacity: 1) and dim via ::after scrim so rear text never bleeds through.
+    if (absD <= 1) {
+      const t = absD;
+      return {
+        x: sign * lerpNumber(0, stageW * 0.215, t),
+        z: lerpNumber(0, -95, t),
+        rotY: -sign * lerpNumber(0, 24, t),
+        opacity: 1,
+        scrim: lerpNumber(0, 0.26, t),
+        scale: lerpNumber(1, 0.88, t),
+        zIndex: Math.round(lerpNumber(30, 20, t)),
+        visible: true,
+      };
+    }
+    if (absD <= 2) {
+      const t = absD - 1;
+      return {
+        x: sign * lerpNumber(stageW * 0.215, stageW * 0.372, t),
+        z: lerpNumber(-95, -205, t),
+        rotY: -sign * lerpNumber(24, 38, t),
+        opacity: 1,
+        scrim: lerpNumber(0.26, 0.5, t),
+        scale: lerpNumber(0.88, 0.76, t),
+        zIndex: Math.round(lerpNumber(20, 10, t)),
+        visible: true,
+      };
+    }
+    // |d| > 2: fade out cleanly by |d| = 2.45 so modulo wrap happens while invisible
+    const fadeT = clamp((absD - 2) / 0.45, 0, 1);
+    const zTuck = clamp(absD - 2, 0, 1);
+    return {
+      x: sign * lerpNumber(stageW * 0.372, stageW * 0.28, fadeT),
+      z: lerpNumber(-205, -340, zTuck),
+      rotY: -sign * lerpNumber(38, 48, fadeT),
+      opacity: lerpNumber(1, 0, fadeT),
+      scrim: lerpNumber(0.5, 0.62, fadeT),
+      scale: lerpNumber(0.76, 0.66, fadeT),
+      zIndex: Math.max(1, Math.round(lerpNumber(10, 1, fadeT))),
+      visible: fadeT < 0.99,
+    };
+  }
+
+  if (stageW >= 640) {
+    // Tablet: 3 visible cards simultaneously (-1, 0, +1)
+    if (absD <= 1) {
+      const t = absD;
+      return {
+        x: sign * lerpNumber(0, stageW * 0.29, t),
+        z: lerpNumber(0, -100, t),
+        rotY: -sign * lerpNumber(0, 24, t),
+        opacity: 1,
+        scrim: lerpNumber(0, 0.26, t),
+        scale: lerpNumber(1, 0.88, t),
+        zIndex: Math.round(lerpNumber(30, 20, t)),
+        visible: true,
+      };
+    }
+    const fadeT = clamp((absD - 1) / 0.85, 0, 1);
+    return {
+      x: sign * lerpNumber(stageW * 0.29, stageW * 0.22, fadeT),
+      z: lerpNumber(-100, -260, fadeT),
+      rotY: -sign * lerpNumber(24, 42, fadeT),
+      opacity: lerpNumber(1, 0, fadeT),
+      scrim: lerpNumber(0.26, 0.58, fadeT),
+      scale: lerpNumber(0.88, 0.66, fadeT),
+      zIndex: Math.max(1, Math.round(lerpNumber(20, 1, fadeT))),
+      visible: fadeT < 0.99,
+    };
+  }
+
+  // Mobile (< 640px): single crisp active card at center, siblings slide out cleanly
+  const fadeT = clamp(absD / 0.95, 0, 1);
+  return {
+    x: sign * lerpNumber(0, stageW * 0.72, fadeT),
+    z: lerpNumber(0, -160, fadeT),
+    rotY: -sign * lerpNumber(0, 22, fadeT),
+    opacity: lerpNumber(1, 0, fadeT),
+    scrim: lerpNumber(0, 0.36, fadeT),
+    scale: lerpNumber(1, 0.86, fadeT),
+    zIndex: Math.max(1, Math.round(lerpNumber(30, 1, fadeT))),
+    visible: fadeT < 0.99,
+  };
 }
 
 function applyCarouselLayout(state) {
@@ -824,100 +890,104 @@ function applyCarouselLayout(state) {
   const stageW = state.container.clientWidth || 720;
   const stageH = state.container.clientHeight || 460;
   // Even pixel dimensions prevent 0.5px subpixel blur when mount-point="0.5 0.5 0.5"
-  const cardW = toEven(clamp(stageW * 0.68, 260, 390));
+  const rawW = stageW >= 960
+    ? clamp(stageW * 0.33, 300, 356)
+    : stageW >= 640
+      ? clamp(stageW * 0.46, 280, 360)
+      : clamp(stageW * 0.84, 250, 340);
+  const cardW = toEven(rawW);
   const cardH = toEven(clamp(stageH - 64, 340, 392));
   const count = state.projects.length;
 
+  state.stageWidth = stageW;
   state.cardWidth = cardW;
   state.cardHeight = cardH;
   state.container.classList.toggle('is-single', count <= 1);
+  state.ring.setAttribute('position', '0 0 0');
+  state.ring.setAttribute('rotation', '0 0 0');
 
-  // Soft WebGL core stays strictly smaller than the front monolith footprint
-  const coreSize = Math.round(Math.min(cardW * 0.42, 148));
-  const haloSize = Math.round(Math.min(cardW * 0.62, 214));
-  state.coreSphere.setAttribute('size', `${coreSize} ${coreSize} ${coreSize}`);
-  state.coreTorus.setAttribute('size', `${haloSize} ${haloSize} 10`);
+  if (count === 0) return;
 
-  if (count === 0) {
-    state.coreGroup.setAttribute('visible', 'false');
-    state.radius = 0;
-    return;
-  }
-
-  state.coreGroup.setAttribute('visible', 'true');
-
-  if (count === 1) {
-    state.radius = 0;
-    state.coreGroup.setAttribute('position', '0 0 -180');
-    const item = state.items[0];
-    if (item) {
-      item.node.setAttribute('size', `${cardW} ${cardH} 0`);
-      // Exact z=0 prevents CSS3D bitmap upscaling blur
-      item.node.setAttribute('position', '0 0 0');
-      item.node.setAttribute('rotation', '0 0 0');
-    }
-    return;
-  }
-
-  if (count === 2) {
-    const dualRadius = Math.round(clamp(cardW * 0.88, 250, 340));
-    state.radius = dualRadius;
-    state.coreGroup.setAttribute('position', '0 0 -180');
-    const angles = [-30, 30];
-    state.items.forEach((item, i) => {
-      const deg = angles[i];
-      const rad = (deg * Math.PI) / 180;
-      const x = Math.sin(rad) * dualRadius;
-      const z = Math.cos(rad) * dualRadius;
-      item.node.setAttribute('size', `${cardW} ${cardH} 0`);
-      item.node.setAttribute('position', `${x.toFixed(1)} 0 ${z.toFixed(1)}`);
-      item.node.setAttribute('rotation', `0 ${deg} 0`);
-    });
-    state.ring.setAttribute('position', `0 0 ${-dualRadius}`);
-    return;
-  }
-
-  // 3+ card full cylinder
-  const minRing = (cardW + 44) / (2 * Math.sin(Math.PI / count));
-  const radius = Math.round(clamp(Math.max(cardW * 0.9, minRing), 260, 470));
-  state.radius = radius;
-  state.coreGroup.setAttribute('position', `0 0 ${Math.round(-radius * 0.45)}`);
-
-  const stepDeg = 360 / count;
-  state.items.forEach((item, i) => {
-    const deg = i * stepDeg;
-    const rad = (deg * Math.PI) / 180;
-    const x = Math.sin(rad) * radius;
-    const z = Math.cos(rad) * radius;
+  state.items.forEach((item) => {
     item.node.setAttribute('size', `${cardW} ${cardH} 0`);
-    item.node.setAttribute('position', `${x.toFixed(1)} 0 ${z.toFixed(1)}`);
-    item.node.setAttribute('rotation', `0 ${deg.toFixed(2)} 0`);
   });
+}
 
-  // Shift ring center to exact -radius so the active front monolith sits at exact z=0 (1:1 pixel crisp)
-  state.ring.setAttribute('position', `0 0 ${-radius}`);
+function applyCarouselPositions(state) {
+  if (!state || state.disposed) return;
+  const count = state.projects.length;
+  const stageW = state.stageWidth || state.container.clientWidth || 720;
+
+  state.ring.setAttribute('position', '0 0 0');
+  state.ring.setAttribute('rotation', '0 0 0');
+
+  if (count === 0) return;
+
+  state.items.forEach((item, i) => {
+    const d = count === 1 ? 0 : signedCircularOffset(i, state.currentPos, count);
+    const slot = evaluateFanSlot(d, stageW);
+    const posStr = slot.x === 0 && slot.z === 0
+      ? '0 0 0'
+      : `${slot.x.toFixed(1)} 0 ${slot.z.toFixed(1)}`;
+    const rotStr = slot.rotY === 0 ? '0 0 0' : `0 ${slot.rotY.toFixed(2)} 0`;
+    const scaleStr = slot.scale === 1
+      ? '1 1 1'
+      : `${slot.scale.toFixed(3)} ${slot.scale.toFixed(3)} 1`;
+    const visStr = slot.visible ? 'visible' : 'hidden';
+
+    item.node.setAttribute('position', posStr);
+    item.node.setAttribute('rotation', rotStr);
+    item.node.setAttribute('scale', scaleStr);
+    item.node.style.zIndex = String(slot.zIndex);
+    item.node.style.visibility = visStr;
+    item.node.style.pointerEvents = slot.visible ? 'auto' : 'none';
+
+    // Visible cards stay opaque (opacity: 1) and dim via --monolith-scrim overlay;
+    // keep card transform at 'none' so scale never double-multiplies LUME node scale
+    item.card.style.opacity = slot.opacity === 1
+      ? '1'
+      : slot.opacity === 0
+        ? '0'
+        : slot.opacity.toFixed(3);
+    item.card.style.setProperty(
+      '--monolith-scrim',
+      slot.scrim === 0 ? '0' : slot.scrim.toFixed(3)
+    );
+    item.card.style.visibility = visStr;
+    item.card.style.transform = 'none';
+  });
 }
 
 function syncMonolithStates(state) {
   const count = state.projects.length;
+  const stageW = state.stageWidth || state.container.clientWidth || 720;
+  const maxVisibleDist = getMaxVisibleDistance(stageW);
+
   state.items.forEach((item, i) => {
     const dist = circularDistance(i, state.activeIndex, count);
     const card = item.card;
+    const node = item.node;
     const isActive = dist === 0;
-    const isFlank = dist === 1;
+    const isFlank = !isActive && dist === 1 && maxVisibleDist >= 1;
+    const isOuter = !isActive && dist === 2 && maxVisibleDist >= 2;
+    const isRear = !isActive && !isFlank && !isOuter;
 
     card.classList.toggle('is-active', isActive);
-    card.classList.toggle('is-flank', !isActive && isFlank);
-    card.classList.toggle('is-rear', !isActive && !isFlank);
+    card.classList.toggle('is-flank', isFlank);
+    card.classList.toggle('is-outer', isOuter);
+    card.classList.toggle('is-rear', isRear);
+
+    node.classList.toggle('is-active-node', isActive);
+    node.classList.toggle('is-flank-node', isFlank);
+    node.classList.toggle('is-outer-node', isOuter);
+    node.classList.toggle('is-rear-node', isRear);
 
     if (isActive) {
       card.removeAttribute('aria-hidden');
       card.inert = false;
-      item.node.style.zIndex = '10';
     } else {
       card.setAttribute('aria-hidden', 'true');
       card.inert = true;
-      item.node.style.zIndex = isFlank ? '5' : '1';
     }
   });
 }
@@ -927,37 +997,13 @@ function stopCarouselAnimation(state) {
     cancelAnimationFrame(state.ringRaf);
     state.ringRaf = 0;
   }
-  if (state.motorTask) {
-    try {
-      Motor.removeRenderTask(state.motorTask);
-    } catch {
-      // Ignore
-    }
-    state.motorTask = null;
-  }
-}
-
-function applyRingRotation(state) {
-  const count = state.projects.length;
-  if (count <= 1) {
-    state.ring.setAttribute('rotation', '0 0 0');
-    state.ring.setAttribute('position', '0 0 0');
-    return;
-  }
-  if (count === 2) {
-    // Keep active card at exact z=0 (ring at -dualRadius) for zero upscaling blur
-    state.ring.setAttribute('position', `0 0 ${-state.radius}`);
-    state.ring.setAttribute('rotation', `0 ${state.currentAngle.toFixed(2)} 0`);
-    return;
-  }
-  state.ring.setAttribute('rotation', `0 ${state.currentAngle.toFixed(2)} 0`);
 }
 
 function animateRingToTarget(state, immediate = false) {
   if (!state || state.disposed) return;
   if (immediate || state.paused) {
-    state.currentAngle = state.targetAngle;
-    applyRingRotation(state);
+    state.currentPos = state.targetPos;
+    applyCarouselPositions(state);
     return;
   }
   if (state.ringRaf) return;
@@ -967,42 +1013,26 @@ function animateRingToTarget(state, immediate = false) {
       state.ringRaf = 0;
       return;
     }
-    const delta = state.projects.length >= 3
-      ? normalizeAngleDelta(state.targetAngle, state.currentAngle)
-      : state.targetAngle - state.currentAngle;
+    const count = state.projects.length;
+    const delta = count >= 3
+      ? normalizePosDelta(state.targetPos, state.currentPos, count)
+      : state.targetPos - state.currentPos;
 
-    if (Math.abs(delta) < 0.08) {
-      state.currentAngle = state.targetAngle;
-      applyRingRotation(state);
+    if (Math.abs(delta) < 0.004) {
+      state.currentPos = state.targetPos;
+      applyCarouselPositions(state);
       state.ringRaf = 0;
       return;
     }
 
-    state.currentAngle += delta * RING_EASE;
-    applyRingRotation(state);
+    state.currentPos = count >= 3
+      ? wrapIndex(state.currentPos + delta * RING_EASE, count)
+      : state.currentPos + delta * RING_EASE;
+    applyCarouselPositions(state);
     state.ringRaf = requestAnimationFrame(tick);
   };
 
   state.ringRaf = requestAnimationFrame(tick);
-}
-
-function startCarouselCoreIdle(state) {
-  // WCAG 2.2.2: NO Auto-Orbit of project monoliths!
-  // Only subtle, non-disruptive WebGL wireframe core shimmer when visible and unpaused.
-  if (!state || state.disposed || state.paused || state.motorTask) return;
-  state.motorTask = Motor.addRenderTask(() => {
-    if (state.disposed || state.paused) {
-      if (state.motorTask) {
-        try { Motor.removeRenderTask(state.motorTask); } catch { /* ignore */ }
-        state.motorTask = null;
-      }
-      return false;
-    }
-    state.coreAngle = (state.coreAngle + 0.12) % 360;
-    state.coreSphere.setAttribute('rotation', `12 ${state.coreAngle.toFixed(2)} 0`);
-    state.coreTorus.setAttribute('rotation', `66 ${(state.coreAngle * 0.45).toFixed(2)} ${(state.coreAngle * 0.7).toFixed(2)}`);
-    return true;
-  });
 }
 
 function buildMonolithCard(state, project, telemetryMap) {
@@ -1118,6 +1148,8 @@ function rebuildCarouselRing(state, projects, telemetryMap, preferredIndex = 0) 
 
   const count = state.projects.length;
   state.activeIndex = count > 0 ? clamp(preferredIndex, 0, count - 1) : -1;
+  state.targetPos = state.activeIndex >= 0 ? state.activeIndex : 0;
+  state.currentPos = state.targetPos;
 
   state.projects.forEach((project) => {
     const node = createLumeEl('lume-element3d', {
@@ -1126,6 +1158,18 @@ function rebuildCarouselRing(state, projects, telemetryMap, preferredIndex = 0) 
       'mount-point': '0.5 0.5 0.5',
     });
     const { card, telemetrySlot } = buildMonolithCard(state, project, state.telemetryMap);
+    node.addEventListener('click', () => {
+      if (state.disposed || state.paused || state.suppressClick) return;
+      if (state.projects.length <= 1) return;
+      const idx = state.items.findIndex((entry) => entry.node === node);
+      if (idx === -1 || idx === state.activeIndex) return;
+      const stageW = state.stageWidth || state.container.clientWidth || 720;
+      const maxClickableDist = getMaxVisibleDistance(stageW);
+      const dist = circularDistance(idx, state.activeIndex, state.projects.length);
+      if (dist >= 1 && dist <= maxClickableDist) {
+        goToProject(idx);
+      }
+    });
     node.appendChild(card);
     state.ring.appendChild(node);
     state.items.push({ id: project.id, node, card, telemetrySlot });
@@ -1133,9 +1177,7 @@ function rebuildCarouselRing(state, projects, telemetryMap, preferredIndex = 0) 
 
   applyCarouselLayout(state);
   syncMonolithStates(state);
-  state.targetAngle = computeTargetAngle(state);
-  state.currentAngle = state.targetAngle;
-  applyRingRotation(state);
+  applyCarouselPositions(state);
 }
 
 function emitActiveChange(state) {
@@ -1211,42 +1253,6 @@ export function initCarouselScene(opts = {}) {
     'aria-hidden': 'true',
   });
 
-  const coreGroup = createLumeEl('lume-element3d', {
-    'align-point': '0.5 0.5 0.5',
-    'mount-point': '0.5 0.5 0.5',
-    position: '0 0 -100',
-    'aria-hidden': 'true',
-  });
-
-  const coreSphere = createLumeEl('lume-sphere', {
-    'align-point': '0.5 0.5 0.5',
-    'mount-point': '0.5 0.5 0.5',
-    size: '140 140 140',
-    wireframe: 'true',
-    color: initialPalette.coreSphereColor,
-    'material-opacity': initialPalette.coreSphereOpacity.toFixed(3),
-    roughness: '0.78',
-    metalness: '0.10',
-    'cast-shadow': 'false',
-    'receive-shadow': 'false',
-  });
-
-  const coreTorus = createLumeEl('lume-torus', {
-    'align-point': '0.5 0.5 0.5',
-    'mount-point': '0.5 0.5 0.5',
-    size: '204 204 10',
-    'tube-thickness': '0.02',
-    rotation: '66 0 0',
-    color: initialPalette.coreTorusColor,
-    'material-opacity': initialPalette.coreTorusOpacity.toFixed(3),
-    roughness: '0.70',
-    metalness: '0.18',
-    'cast-shadow': 'false',
-    'receive-shadow': 'false',
-  });
-
-  coreGroup.append(coreSphere, coreTorus);
-
   const ring = createLumeEl('lume-element3d', {
     'align-point': '0.5 0.5 0.5',
     'mount-point': '0.5 0.5 0.5',
@@ -1254,7 +1260,7 @@ export function initCarouselScene(opts = {}) {
     rotation: '0 0 0',
   });
 
-  scene.append(ambientLight, keyLight, rimLight, coreGroup, ring);
+  scene.append(ambientLight, keyLight, rimLight, ring);
   container.replaceChildren(scene);
 
   const state = {
@@ -1265,27 +1271,22 @@ export function initCarouselScene(opts = {}) {
     ambientLight,
     keyLight,
     rimLight,
-    coreGroup,
-    coreSphere,
-    coreTorus,
     ring,
     projects: [],
     items: [],
     telemetryMap,
     activeIndex: 0,
-    radius: 360,
+    stageWidth: 720,
     cardWidth: 340,
     cardHeight: 370,
-    currentAngle: 0,
-    targetAngle: 0,
-    coreAngle: 0,
+    currentPos: 0,
+    targetPos: 0,
     palette: initialPalette,
     themeRaf: 0,
     ringRaf: 0,
     rendererRaf: 0,
     canvasRaf: 0,
     canvasBinding: null,
-    motorTask: null,
     resizeObserver: null,
     onActiveChange: typeof onActiveChange === 'function' ? onActiveChange : null,
     onOpenModal: typeof onOpenModal === 'function' ? onOpenModal : null,
@@ -1294,7 +1295,7 @@ export function initCarouselScene(opts = {}) {
     pointerId: null,
     dragStartX: 0,
     dragStartY: 0,
-    dragStartAngle: 0,
+    dragStartPos: 0,
     dragging: false,
     suppressClick: false,
     clickResetTimer: 0,
@@ -1323,7 +1324,7 @@ export function initCarouselScene(opts = {}) {
     state.pointerId = event.pointerId;
     state.dragStartX = event.clientX;
     state.dragStartY = event.clientY;
-    state.dragStartAngle = state.currentAngle;
+    state.dragStartPos = state.currentPos;
     state.dragging = false;
     state.suppressClick = false;
   };
@@ -1351,13 +1352,15 @@ export function initCarouselScene(opts = {}) {
       }
     }
 
-    const degreesPerPx = 120 / Math.max(container.clientWidth || 360, 260);
-    if (state.projects.length === 2) {
-      state.currentAngle = clamp(state.dragStartAngle + dx * degreesPerPx, -48, 48);
+    const stageW = Math.max(state.stageWidth || container.clientWidth || 360, 260);
+    const dragDivisor = stageW * 0.22;
+    const count = state.projects.length;
+    if (count === 2) {
+      state.currentPos = clamp(state.dragStartPos - dx / dragDivisor, -0.35, 1.35);
     } else {
-      state.currentAngle = state.dragStartAngle + dx * degreesPerPx;
+      state.currentPos = wrapIndex(state.dragStartPos - dx / dragDivisor, count);
     }
-    applyRingRotation(state);
+    applyCarouselPositions(state);
   };
 
   const endDrag = (event) => {
@@ -1382,16 +1385,14 @@ export function initCarouselScene(opts = {}) {
     if (count === 2) {
       if (dx < -36) state.activeIndex = 1;
       else if (dx > 36) state.activeIndex = 0;
+      else state.activeIndex = clamp(Math.round(state.currentPos), 0, 1);
     } else if (count >= 3) {
-      const stepDeg = 360 / count;
-      const rawIdx = Math.round(-state.currentAngle / stepDeg);
-      state.activeIndex = ((rawIdx % count) + count) % count;
+      state.activeIndex = wrapIndex(Math.round(state.currentPos), count);
     }
 
-    state.targetAngle = computeTargetAngle(state);
+    state.targetPos = state.activeIndex;
     syncMonolithStates(state);
     animateRingToTarget(state);
-    startCarouselCoreIdle(state);
     emitActiveChange(state);
 
     // Clear click suppression after current event turn
@@ -1413,12 +1414,12 @@ export function initCarouselScene(opts = {}) {
   if (typeof ResizeObserver === 'function') {
     state.resizeObserver = new ResizeObserver(() => {
       applyCarouselLayout(state);
-      applyRingRotation(state);
+      syncMonolithStates(state);
+      applyCarouselPositions(state);
     });
     state.resizeObserver.observe(container);
   }
 
-  startCarouselCoreIdle(state);
   emitActiveChange(state);
   return { ok: true };
 }
@@ -1461,10 +1462,10 @@ export function stepCarousel(delta = 0) {
   if (count === 2) {
     state.activeIndex = clamp(state.activeIndex + step, 0, 1);
   } else {
-    state.activeIndex = ((state.activeIndex + step) % count + count) % count;
+    state.activeIndex = wrapIndex(state.activeIndex + step, count);
   }
 
-  state.targetAngle = computeTargetAngle(state);
+  state.targetPos = state.activeIndex;
   syncMonolithStates(state);
   animateRingToTarget(state);
   const result = getCarouselResult(state);
@@ -1479,7 +1480,7 @@ export function goToProject(index = 0) {
   }
 
   state.activeIndex = clamp(Math.floor(Number(index) || 0), 0, state.projects.length - 1);
-  state.targetAngle = computeTargetAngle(state);
+  state.targetPos = state.activeIndex;
   syncMonolithStates(state);
   animateRingToTarget(state);
   const result = getCarouselResult(state);
@@ -1494,7 +1495,6 @@ export function setCarouselPaused(paused) {
     stopCarouselAnimation(carouselState);
   } else {
     animateRingToTarget(carouselState);
-    startCarouselCoreIdle(carouselState);
   }
 }
 
