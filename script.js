@@ -8,7 +8,7 @@
   const GH_BACKOFF_KEY = 'himanshu-gh-backoff-until';
   const VIEW_MODE_KEY = 'himanshu-projects-view';
   const THEME_KEY = 'himanshu-theme';
-  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=6';
+  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=7';
   const GH_CACHE_TTL_MS = 15 * 60 * 1000;
   const GH_FETCH_TIMEOUT_MS = 7000;
   const GH_BACKOFF_MIN_MS = 60 * 1000;
