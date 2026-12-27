@@ -1884,20 +1884,27 @@
   scheduleLumeBoot();
 
   /* ------------------------------------------------------------------------
-   * Copy Email (with race-free timer + legacy textarea fallback)
+   * Copy Email & Email Compose Modal (works reliably without desktop mailto)
    * ---------------------------------------------------------------------- */
   const copyBtn = document.getElementById('copy-email-btn');
   const copyFeedback = document.getElementById('copy-feedback');
   let copyTimer = null;
 
+  function showTimedFeedback(el, msg, timerRefSetter, getTimerRef) {
+    if (!el) return;
+    el.textContent = msg;
+    const prev = getTimerRef();
+    if (prev !== null) clearTimeout(prev);
+    timerRefSetter(
+      window.setTimeout(() => {
+        el.textContent = '';
+        timerRefSetter(null);
+      }, 2400)
+    );
+  }
+
   function showCopyFeedback(msg) {
-    if (!copyFeedback) return;
-    copyFeedback.textContent = msg;
-    if (copyTimer !== null) clearTimeout(copyTimer);
-    copyTimer = window.setTimeout(() => {
-      copyFeedback.textContent = '';
-      copyTimer = null;
-    }, 2400);
+    showTimedFeedback(copyFeedback, msg, (v) => { copyTimer = v; }, () => copyTimer);
   }
 
   function legacyCopy(text) {
@@ -1917,17 +1924,106 @@
     return ok;
   }
 
-  copyBtn?.addEventListener('click', async () => {
+  async function copyEmailToClipboard(onResult) {
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(CONTACT_EMAIL);
-        showCopyFeedback('Email copied!');
+        onResult('Email copied!');
         return;
       }
     } catch {
       // Fall through to legacy textarea copy
     }
-    showCopyFeedback(legacyCopy(CONTACT_EMAIL) ? 'Email copied!' : `Copy: ${CONTACT_EMAIL}`);
+    onResult(legacyCopy(CONTACT_EMAIL) ? 'Email copied!' : `Copy: ${CONTACT_EMAIL}`);
+  }
+
+  copyBtn?.addEventListener('click', () => {
+    copyEmailToClipboard(showCopyFeedback);
+  });
+
+  const emailModal = document.getElementById('email-modal');
+  const emailModalDialog = emailModal?.querySelector('.modal-dialog');
+  const emailModalCloseBtn = document.getElementById('email-modal-close');
+  const emailModalCopyBtn = document.getElementById('email-modal-copy-btn');
+  const emailModalFeedback = document.getElementById('email-modal-feedback');
+  let emailModalTimer = null;
+  let lastEmailTrigger = null;
+
+  function showEmailModalFeedback(msg) {
+    showTimedFeedback(emailModalFeedback, msg, (v) => { emailModalTimer = v; }, () => emailModalTimer);
+  }
+
+  function getFocusableInEmailModal() {
+    if (!emailModalDialog) return [];
+    return Array.from(
+      emailModalDialog.querySelectorAll(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+
+  function openEmailModal(triggerEl) {
+    if (!emailModal) return;
+    lastEmailTrigger = triggerEl || null;
+    if (emailModalFeedback) emailModalFeedback.textContent = '';
+    emailModal.hidden = false;
+    state.modalOpen = true;
+    document.body.style.overflow = 'hidden';
+    setBackgroundInert(true);
+    syncSceneRunState();
+    emailModalCloseBtn?.focus();
+  }
+
+  function closeEmailModal() {
+    if (!emailModal || emailModal.hidden) return;
+    emailModal.hidden = true;
+    state.modalOpen = false;
+    document.body.style.overflow = '';
+    setBackgroundInert(false);
+    syncSceneRunState();
+    if (lastEmailTrigger && lastEmailTrigger.isConnected) {
+      lastEmailTrigger.focus();
+    }
+    lastEmailTrigger = null;
+  }
+
+  document.querySelectorAll('[data-email-trigger="true"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      openEmailModal(link);
+    });
+  });
+
+  emailModalCopyBtn?.addEventListener('click', () => {
+    copyEmailToClipboard(showEmailModalFeedback);
+  });
+
+  emailModalCloseBtn?.addEventListener('click', closeEmailModal);
+  emailModal?.addEventListener('click', (e) => {
+    if (e.target === emailModal) closeEmailModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!emailModal || emailModal.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeEmailModal();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusable = getFocusableInEmailModal();
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   });
 
   const yearEl = document.getElementById('current-year');
