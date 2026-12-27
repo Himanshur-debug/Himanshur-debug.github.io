@@ -25,7 +25,7 @@ const HERO_TILT_MAX_DEG = 5.5;
 const DRAG_THRESHOLD_PX = 6;
 const THEME_LERP_MS = 280;
 const RING_EASE = 0.14;
-const MAX_VISIBLE_TAGS = 4;
+const MAX_VISIBLE_TAGS = 3;
 
 const UPDATED_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -896,7 +896,7 @@ function applyCarouselLayout(state) {
       ? clamp(stageW * 0.46, 280, 360)
       : clamp(stageW * 0.84, 250, 340);
   const cardW = toEven(rawW);
-  const cardH = toEven(clamp(stageH - 64, 340, 392));
+  const cardH = toEven(clamp(stageH - 48, 396, 436));
   const count = state.projects.length;
 
   state.stageWidth = stageW;
