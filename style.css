@@ -68,11 +68,11 @@
 
   --accent: hsl(174, 82%, 25%);
   --accent-strong: hsl(174, 84%, 20%);
-  --accent-soft: hsla(174, 78%, 28%, 0.1);
+  --accent-soft: hsla(174, 78%, 28%, 0.09);
   --accent-ink: hsl(0, 0%, 100%);
 
   --sky: hsl(200, 88%, 33%);
-  --amber: hsl(32, 92%, 31%);
+  --amber: hsl(32, 92%, 28%);
 
   --header-bg: hsla(200, 22%, 97%, 0.88);
   --shadow-sm: 0 4px 18px rgba(15, 32, 48, 0.06);
@@ -552,7 +552,41 @@ button {
   color: var(--accent);
 }
 
-/* Portrait & Code Card */
+/* Hero LUME Spatial Stage, Portrait & Code Card */
+.hero-lume-stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.hero-lume-stage lume-scene {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 540px;
+}
+
+.hero-lume-stage.is-lume-mounted .portrait-stage {
+  display: none;
+}
+
+.hero-portrait-mount,
+.hero-code-mount {
+  width: 100%;
+  height: 100%;
+}
+
+.hero-portrait-mount .portrait-frame {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.hero-code-mount .code-card {
+  width: 100%;
+  margin: 0;
+}
+
 .portrait-stage {
   position: relative;
   width: 100%;
@@ -617,7 +651,7 @@ button {
 .code-body {
   padding: 13px 14px;
   font-family: var(--font-mono);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   line-height: 1.58;
   color: #cbd5e1;
   overflow-x: auto;
@@ -886,15 +920,23 @@ button {
    ========================================================================== */
 .projects-top {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 36px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 22px;
+  margin-bottom: 28px;
 }
 
 .projects-top .section-header {
   margin-bottom: 0;
+}
+
+.projects-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
 }
 
 .filter-bar {
@@ -908,7 +950,8 @@ button {
 }
 
 .filter-btn {
-  padding: 9px 15px;
+  min-height: 40px;
+  padding: 8px 15px;
   border-radius: 9px;
   font-size: 0.88rem;
   font-weight: 600;
@@ -923,6 +966,354 @@ button {
 .filter-btn.is-active {
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+/* Secondary Segmented View Mode Toggle */
+.view-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.view-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.view-btn-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-subtle);
+  transition: color var(--transition-fast);
+}
+
+.view-btn.is-active {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.view-btn.is-active .view-btn-icon {
+  color: var(--accent);
+}
+
+.view-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.projects-stage-notice {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* 3D Orbital Project Carousel */
+.carousel-region {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.carousel-region:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+}
+
+.carousel-region[hidden],
+.projects-grid[hidden],
+.projects-stage-notice[hidden],
+.empty-state[hidden],
+.carousel-single-caption[hidden],
+.carousel-hint[hidden] {
+  display: none;
+}
+
+.carousel-hint {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.carousel-lume-stage {
+  position: relative;
+  width: 100%;
+  min-height: clamp(430px, 44vw, 500px);
+  height: clamp(430px, 44vw, 500px);
+  overflow: hidden;
+  overflow-x: clip;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  border-radius: var(--radius-lg);
+}
+
+.carousel-lume-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.carousel-lume-stage.is-single {
+  cursor: default;
+}
+
+.carousel-lume-stage lume-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+/* High-Contrast Orbital Monolith Cards (NO backdrop-filter inside lume-element3d) */
+.carousel-monolith {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out), border-color 280ms var(--ease-out), box-shadow 280ms var(--ease-out);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .carousel-monolith {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 48%),
+    rgba(18, 29, 38, 0.94);
+}
+
+[data-theme="light"] .carousel-monolith {
+  background:
+    linear-gradient(135deg, rgba(15, 23, 42, 0.04) 0%, rgba(15, 23, 42, 0) 48%),
+    rgba(255, 255, 255, 0.96);
+}
+
+.carousel-monolith.is-active {
+  opacity: 1;
+  border-top: 2px solid var(--accent);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.carousel-monolith.is-flank {
+  opacity: 0.72;
+  transform: scale(0.92);
+}
+
+.carousel-monolith.is-rear {
+  opacity: 0.14;
+  transform: scale(0.84);
+}
+
+.carousel-monolith :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.carousel-monolith .project-card-top,
+.carousel-monolith .project-telemetry,
+.carousel-monolith .project-tags,
+.carousel-monolith .project-actions {
+  flex-shrink: 0;
+}
+
+.carousel-monolith .project-title {
+  flex-shrink: 0;
+  font-size: 1.18rem;
+  line-height: 1.24;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.carousel-monolith .project-desc {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.carousel-monolith .project-actions {
+  margin-top: auto;
+}
+
+/* Shared Telemetry Row (monoliths & 2D grid cards) */
+.project-telemetry,
+.monolith-telemetry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.telemetry-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.telemetry-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+
+.telemetry-stars {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.project-tag-more {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+/* Carousel Controls Bar (reserved min-height: 48px) */
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 16px;
+}
+
+.carousel-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 92px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.carousel-nav-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.carousel-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.carousel-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.carousel-dot {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+}
+
+.carousel-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  transition: width var(--transition-fast), background-color var(--transition-fast);
+}
+
+.carousel-dot:hover::before {
+  background: var(--text-muted);
+}
+
+.carousel-dot[aria-current="true"]::before,
+.carousel-dot.is-active::before {
+  width: 22px;
+  background: var(--accent);
+}
+
+.carousel-counter {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.carousel-single-caption {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .projects-grid {
@@ -966,11 +1357,11 @@ button {
 
 .project-featured-tag {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 3px 9px;
   border-radius: var(--radius-full);
-  background: hsla(38, 92%, 52%, 0.14);
+  background: hsla(38, 92%, 52%, 0.12);
   color: var(--amber);
 }
 
@@ -1032,7 +1423,7 @@ button {
   font-family: var(--font-mono);
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-strong);
   min-height: 40px;
   padding: 8px 14px;
   border-radius: 8px;
@@ -1424,11 +1815,21 @@ html.js-ready .reveal.is-visible {
     transition-duration: 0.01ms !important;
   }
   html.js-ready .reveal { opacity: 1; transform: none; }
+  .carousel-hint { display: none !important; }
 }
 
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
+@media (min-width: 961px) {
+  .hero-lume-stage {
+    min-height: 540px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 960px), (hover: none) {
   body {
     background-attachment: scroll;
@@ -1436,6 +1837,28 @@ html.js-ready .reveal.is-visible {
 }
 
 @media (max-width: 960px) {
+  .nav-inner {
+    gap: 12px;
+  }
+
+  .nav-links {
+    gap: 2px;
+  }
+
+  .nav-link {
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
+
+  .nav-actions {
+    gap: 8px;
+  }
+
+  .nav-github {
+    padding: 8px 11px;
+    font-size: 0.82rem;
+  }
+
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 44px;
@@ -1493,6 +1916,19 @@ html.js-ready .reveal.is-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .filter-btn,
+  .view-btn,
+  .carousel-nav-btn,
+  .project-link,
+  .details-btn {
+    min-height: 44px;
+  }
+
+  .carousel-dot {
+    width: 44px;
+    height: 44px;
+  }
+
   .hero-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -1506,6 +1942,74 @@ html.js-ready .reveal.is-visible {
 @media (max-width: 480px) {
   .container {
     padding: 0 16px;
+  }
+
+  .projects-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-bar,
+  .view-mode-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .filter-btn,
+  .view-btn {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .carousel-lume-stage {
+    min-height: 450px;
+    height: 450px;
+  }
+
+  .carousel-monolith {
+    padding: 16px 18px;
+    gap: 8px;
+  }
+
+  .carousel-monolith .project-title {
+    font-size: 1.04rem;
+    line-height: 1.24;
+  }
+
+  .carousel-monolith .project-desc {
+    font-size: 0.84rem;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .carousel-monolith .project-tags {
+    gap: 5px;
+  }
+
+  .carousel-monolith .project-tag {
+    font-size: 0.75rem;
+    padding: 3px 6px;
+  }
+
+  .carousel-dots {
+    display: none;
+  }
+
+  .carousel-counter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+  }
+
+  .carousel-nav-btn {
+    min-width: 78px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
   }
 
   .exp-card,
@@ -1566,11 +2070,29 @@ html.js-ready .reveal.is-visible {
   .site-header,
   .hero-cta,
   .filter-bar,
+  .view-mode-toggle,
+  .projects-stage-notice,
+  .carousel-region,
+  .carousel-controls,
+  .carousel-hint,
+  .hero-lume-stage lume-scene,
   .details-btn,
   .contact-actions,
   .modal-backdrop,
   .site-footer,
   .caret {
+    display: none !important;
+  }
+
+  .hero-lume-stage .portrait-stage {
+    display: block !important;
+  }
+
+  #projects-grid {
+    display: grid !important;
+  }
+
+  #projects-empty[hidden] {
     display: none !important;
   }
 

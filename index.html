@@ -25,12 +25,12 @@
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%2307111A'%3EHR%3C/text%3E%3C/svg%3E" />
 
-  <script src="theme-init.js?v=5"></script>
+  <script src="theme-init.js?v=6"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 
   <script type="application/ld+json">
   {
@@ -195,25 +195,27 @@
         </div>
 
         <div class="hero-visual reveal">
-          <div class="portrait-stage">
-            <figure class="portrait-frame">
-              <img src="himanshu-portrait.jpg" alt="Studio headshot portrait of Himanshu Rattan" width="1472" height="1600" decoding="async" fetchpriority="high" />
-            </figure>
+          <div id="hero-lume-stage" class="hero-lume-stage">
+            <div class="portrait-stage">
+              <figure class="portrait-frame">
+                <img src="himanshu-portrait.jpg" alt="Studio headshot portrait of Himanshu Rattan" width="1472" height="1600" decoding="async" fetchpriority="high" />
+              </figure>
 
-            <div class="code-card" aria-label="C# developer profile summary">
-              <div class="code-card-head">
-                <span class="dot dot-red" aria-hidden="true"></span>
-                <span class="dot dot-amber" aria-hidden="true"></span>
-                <span class="dot dot-green" aria-hidden="true"></span>
-                <span class="code-filename">EngineerProfile.cs</span>
-              </div>
-              <pre class="code-body"><code><span class="tok-kw">public sealed record</span> <span class="tok-type">EngineerProfile</span>
+              <div class="code-card" aria-label="C# developer profile summary">
+                <div class="code-card-head">
+                  <span class="dot dot-red" aria-hidden="true"></span>
+                  <span class="dot dot-amber" aria-hidden="true"></span>
+                  <span class="dot dot-green" aria-hidden="true"></span>
+                  <span class="code-filename">EngineerProfile.cs</span>
+                </div>
+                <pre class="code-body"><code><span class="tok-kw">public sealed record</span> <span class="tok-type">EngineerProfile</span>
 {
   <span class="tok-kw">public string</span> <span class="tok-prop">Role</span>    =&gt; <span class="tok-str">"SDE I @ Jackson Hewitt"</span>;
   <span class="tok-kw">public string</span> <span class="tok-prop">Backend</span> =&gt; <span class="tok-str">".NET · Spring · Node"</span>;
   <span class="tok-kw">public string</span> <span class="tok-prop">Systems</span> =&gt; <span class="tok-str">"C++17 · Qt · Linux"</span>;
   <span class="tok-kw">public string</span> <span class="tok-prop">Cloud</span>   =&gt; <span class="tok-str">"AWS Certified · SQL"</span>;
 }</code></pre>
+              </div>
             </div>
           </div>
         </div>
@@ -370,21 +372,62 @@
             <h2 class="section-title">Engineered from sockets &amp; Qt up to web and mobile.</h2>
           </div>
 
-          <div class="filter-bar" role="tablist" aria-label="Filter projects by category">
-            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true" aria-controls="projects-grid" tabindex="0" id="filter-all">All</button>
-            <button type="button" class="filter-btn" data-filter="fullstack" role="tab" aria-selected="false" aria-controls="projects-grid" tabindex="-1" id="filter-fullstack">Full-Stack</button>
-            <button type="button" class="filter-btn" data-filter="systems" role="tab" aria-selected="false" aria-controls="projects-grid" tabindex="-1" id="filter-systems">C++ &amp; Systems</button>
-            <button type="button" class="filter-btn" data-filter="web-mobile" role="tab" aria-selected="false" aria-controls="projects-grid" tabindex="-1" id="filter-web-mobile">Web &amp; Mobile</button>
+          <div class="projects-toolbar">
+            <div class="filter-bar" role="tablist" aria-label="Filter projects by category">
+              <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true" aria-controls="projects-panel" tabindex="0" id="filter-all">All</button>
+              <button type="button" class="filter-btn" data-filter="fullstack" role="tab" aria-selected="false" aria-controls="projects-panel" tabindex="-1" id="filter-fullstack">Full-Stack</button>
+              <button type="button" class="filter-btn" data-filter="systems" role="tab" aria-selected="false" aria-controls="projects-panel" tabindex="-1" id="filter-systems">C++ &amp; Systems</button>
+              <button type="button" class="filter-btn" data-filter="web-mobile" role="tab" aria-selected="false" aria-controls="projects-panel" tabindex="-1" id="filter-web-mobile">Web &amp; Mobile</button>
+            </div>
+
+            <div id="view-mode-toggle" class="view-mode-toggle" role="group" aria-label="Project view mode">
+              <button type="button" id="view-mode-3d" class="view-btn" data-view="3d" aria-pressed="false">
+                <svg class="view-btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <ellipse cx="12" cy="12" rx="10" ry="4.5"></ellipse>
+                  <path d="M12 2a10 10 0 0 0 0 20"></path>
+                  <circle cx="12" cy="12" r="2.2"></circle>
+                </svg>
+                <span>3D Orbital</span>
+              </button>
+              <button type="button" id="view-mode-grid" class="view-btn is-active" data-view="grid" aria-pressed="true">
+                <svg class="view-btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                <span>Grid View</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="projects-grid" id="projects-grid" role="tabpanel" aria-labelledby="filter-all">
-          <noscript>
-            <p class="noscript-note">
-              JavaScript is disabled. Browse all featured repositories directly on
-              <a href="https://github.com/Himanshur-debug?tab=repositories" class="inline-link">github.com/Himanshur-debug</a>.
-            </p>
-          </noscript>
+        <p id="projects-stage-notice" class="projects-stage-notice" role="status" aria-live="polite" hidden></p>
+
+        <div id="projects-panel" role="tabpanel" aria-labelledby="filter-all">
+          <div id="carousel-region" class="carousel-region" role="region" aria-roledescription="carousel" aria-label="Featured projects carousel" tabindex="0" hidden>
+            <p id="carousel-hint" class="carousel-hint">Drag to orbit · Use ←/→ keys or buttons</p>
+            <div id="carousel-lume-stage" class="carousel-lume-stage"></div>
+            <div id="carousel-controls" class="carousel-controls">
+              <button type="button" id="carousel-prev" class="carousel-nav-btn" aria-label="Previous project">← Prev</button>
+              <div id="carousel-dots" class="carousel-dots" role="group" aria-label="Choose project slide"></div>
+              <span id="carousel-counter" class="carousel-counter" aria-hidden="true">1 / 8</span>
+              <span id="carousel-single-caption" class="carousel-single-caption" hidden>1 of 1 project</span>
+              <button type="button" id="carousel-next" class="carousel-nav-btn" aria-label="Next project">Next →</button>
+              <span id="carousel-status" class="sr-only" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <p id="projects-empty" class="empty-state" hidden>No projects match this category yet.</p>
+
+          <div class="projects-grid" id="projects-grid">
+            <noscript>
+              <p class="noscript-note">
+                JavaScript is disabled. Browse all featured repositories directly on
+                <a href="https://github.com/Himanshur-debug?tab=repositories" class="inline-link">github.com/Himanshur-debug</a>.
+              </p>
+            </noscript>
+          </div>
         </div>
       </div>
     </section>
@@ -517,7 +560,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=5" defer></script>
+  <script src="script.js?v=6" defer></script>
 </body>
 
 </html>

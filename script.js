@@ -3,13 +3,28 @@
 
   const GITHUB_USERNAME = 'Himanshur-debug';
   const CONTACT_EMAIL = 'himanshu.rattan01@gmail.com';
-  const GH_CACHE_KEY = 'himanshu-gh-telemetry-v2';
+  const GH_CACHE_KEY = 'himanshu-gh-telemetry-v3';
+  const GH_LEGACY_CACHE_KEY = 'himanshu-gh-telemetry-v2';
+  const GH_BACKOFF_KEY = 'himanshu-gh-backoff-until';
+  const VIEW_MODE_KEY = 'himanshu-projects-view';
+  const THEME_KEY = 'himanshu-theme';
+  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=6';
   const GH_CACHE_TTL_MS = 15 * 60 * 1000;
   const GH_FETCH_TIMEOUT_MS = 7000;
+  const GH_BACKOFF_MIN_MS = 60 * 1000;
+  const GH_BACKOFF_MAX_MS = 60 * 60 * 1000;
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const NOTICE_WEBGL_UNAVAILABLE = "3D view isn't available on this device — showing Grid View.";
+  const NOTICE_CONTEXT_LOST = '3D view paused for performance — switched to Grid View.';
+
+  const UTC_MONTH_YEAR_FMT = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  });
 
   /* ------------------------------------------------------------------------
-   * Safe Storage & URL Helpers (defends against strict privacy modes & XSS)
+   * Safe Storage, URL, Keying & Telemetry Helpers
    * ---------------------------------------------------------------------- */
   function safeStorageGet(key) {
     try {
@@ -27,15 +42,183 @@
     }
   }
 
-  function safeHttpsUrl(rawUrl, requiredHost) {
+  function safeStorageRemove(key) {
     try {
-      const parsed = new URL(String(rawUrl));
+      window.localStorage.removeItem(key);
+    } catch {
+      // Ignore storage quota or SecurityError in sandboxed contexts
+    }
+  }
+
+  function safeHttpsUrl(rawUrl, requiredHost) {
+    if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null;
+    try {
+      const parsed = new URL(rawUrl);
       if (parsed.protocol !== 'https:') return null;
+      if (parsed.username !== '' || parsed.password !== '') return null;
+      if (parsed.port !== '') return null;
       if (requiredHost && parsed.hostname !== requiredHost) return null;
       return parsed.href;
     } catch {
       return null;
     }
+  }
+
+  function extractRepoKey(repoUrl) {
+    const valid = safeHttpsUrl(repoUrl, 'github.com');
+    if (!valid) return null;
+    try {
+      const parts = new URL(valid).pathname.split('/').filter(Boolean);
+      if (parts.length !== 2) return null;
+      const slug = parts[1].replace(/\.git$/i, '').toLowerCase();
+      if (!slug || slug === '__proto__' || slug === 'constructor' || slug === 'prototype') {
+        return null;
+      }
+      return slug;
+    } catch {
+      return null;
+    }
+  }
+
+  function formatTelemetryDate(isoString) {
+    if (typeof isoString !== 'string' || !isoString.trim()) return null;
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return null;
+    return UTC_MONTH_YEAR_FMT.format(date);
+  }
+
+  function toNonNegInt(val) {
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) return null;
+    return Math.floor(val);
+  }
+
+  function isValidIsoDate(val) {
+    return typeof val === 'string' && val.trim().length > 0 && !Number.isNaN(Date.parse(val));
+  }
+
+  function isOwnedGitHubUrl(rawUrl) {
+    const valid = safeHttpsUrl(rawUrl, 'github.com');
+    if (!valid) return null;
+    try {
+      const pathname = new URL(valid).pathname.toLowerCase();
+      if (!pathname.startsWith(`/${GITHUB_USERNAME.toLowerCase()}/`)) return null;
+      return valid;
+    } catch {
+      return null;
+    }
+  }
+
+  function clampBackoffMs(resetHeaderValue, nowMs = Date.now(), retryAfterHeaderValue = '') {
+    let deltaMs = GH_CACHE_TTL_MS;
+    const retryRaw = String(retryAfterHeaderValue ?? '').trim();
+    const retrySec = retryRaw !== '' ? Number(retryRaw) : Number.NaN;
+    if (Number.isFinite(retrySec) && retrySec > 0) {
+      deltaMs = retrySec * 1000;
+    } else {
+      const resetSec = Number(resetHeaderValue);
+      if (Number.isFinite(resetSec) && resetSec > 0) {
+        deltaMs = resetSec * 1000 - nowMs;
+      }
+    }
+    if (!Number.isFinite(deltaMs)) return GH_BACKOFF_MIN_MS;
+    return Math.min(GH_BACKOFF_MAX_MS, Math.max(GH_BACKOFF_MIN_MS, Math.round(deltaMs)));
+  }
+
+  function normalizeTelemetryEntry(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const url = safeHttpsUrl(raw.url || raw.html_url, 'github.com');
+    if (!url) return null;
+    const stars = toNonNegInt(raw.stars ?? raw.stargazers_count ?? 0);
+    const forks = toNonNegInt(raw.forks ?? raw.forks_count ?? 0);
+    if (stars === null || forks === null) return null;
+    const langRaw = raw.language;
+    const language = typeof langRaw === 'string' && langRaw.trim() ? langRaw.trim() : null;
+    const pushedRaw = raw.pushedAt ?? raw.pushed_at ?? raw.updated_at ?? null;
+    const pushedAt = isValidIsoDate(pushedRaw) ? pushedRaw : null;
+    return { stars, language, pushedAt, forks, url };
+  }
+
+  function buildTelemetryMap(rawTelemetry) {
+    const map = Object.create(null);
+    if (!rawTelemetry || typeof rawTelemetry !== 'object' || Array.isArray(rawTelemetry)) {
+      return map;
+    }
+    Object.keys(rawTelemetry).forEach((rawKey) => {
+      if (rawKey === '__proto__' || rawKey === 'constructor' || rawKey === 'prototype') return;
+      const entry = normalizeTelemetryEntry(rawTelemetry[rawKey]);
+      if (!entry) return;
+      const canonicalKey = extractRepoKey(entry.url);
+      if (!canonicalKey) return;
+      map[canonicalKey] = entry;
+    });
+    return map;
+  }
+
+  function buildTelemetryMapFromRepos(repos) {
+    const map = Object.create(null);
+    if (!Array.isArray(repos)) return map;
+    repos.forEach((repo) => {
+      const entry = normalizeTelemetryEntry(repo);
+      if (!entry) return;
+      const key = extractRepoKey(entry.url);
+      if (!key) return;
+      map[key] = entry;
+    });
+    return map;
+  }
+
+  function validateTelemetryCache(parsed) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (typeof parsed.expiresAt !== 'number' || !Number.isFinite(parsed.expiresAt) || parsed.expiresAt < 0) {
+      return null;
+    }
+    const rawData = parsed.data;
+    if (!rawData || typeof rawData !== 'object' || Array.isArray(rawData)) return null;
+
+    const publicRepos = toNonNegInt(rawData.public_repos);
+    const followers = toNonNegInt(rawData.followers);
+    const following = toNonNegInt(rawData.following);
+    if (publicRepos === null || followers === null || following === null) return null;
+
+    if (!Array.isArray(rawData.repos)) return null;
+    const repos = [];
+    for (const r of rawData.repos) {
+      if (!r || typeof r !== 'object') return null;
+      const htmlUrl = isOwnedGitHubUrl(r.html_url);
+      if (!htmlUrl || typeof r.name !== 'string' || !r.name.trim()) return null;
+      repos.push({
+        name: r.name.trim(),
+        description: typeof r.description === 'string' ? r.description : '',
+        language: typeof r.language === 'string' && r.language.trim() ? r.language.trim() : null,
+        html_url: htmlUrl,
+        pushed_at: isValidIsoDate(r.pushed_at) ? r.pushed_at : null
+      });
+    }
+
+    if (!rawData.languages || typeof rawData.languages !== 'object' || Array.isArray(rawData.languages)) {
+      return null;
+    }
+    const languages = Object.create(null);
+    for (const lang of Object.keys(rawData.languages)) {
+      if (lang === '__proto__' || lang === 'constructor' || lang === 'prototype') continue;
+      const count = toNonNegInt(rawData.languages[lang]);
+      if (count !== null && count > 0) {
+        languages[lang] = count;
+      }
+    }
+
+    const telemetry = buildTelemetryMap(parsed.telemetry ?? rawData.telemetry);
+    return {
+      expiresAt: parsed.expiresAt,
+      data: {
+        public_repos: publicRepos,
+        followers,
+        following,
+        repos,
+        languages
+      },
+      telemetry
+    };
   }
 
   function createArrowIcon(size) {
@@ -53,6 +236,31 @@
     path.setAttribute('d', 'M7 17L17 7M7 7h10v10');
     svg.appendChild(path);
     return svg;
+  }
+
+  let cachedWebglSupport = null;
+  function detectWebGLSupport() {
+    if (cachedWebglSupport !== null) return cachedWebglSupport;
+    try {
+      const canvas = document.createElement('canvas');
+      if (!canvas || typeof canvas.getContext !== 'function') {
+        cachedWebglSupport = false;
+        return false;
+      }
+      const gl =
+        canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
+        canvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
+        canvas.getContext('experimental-webgl');
+      cachedWebglSupport = Boolean(gl);
+    } catch {
+      cachedWebglSupport = false;
+    }
+    return cachedWebglSupport;
+  }
+
+  function readSavedViewMode() {
+    const saved = safeStorageGet(VIEW_MODE_KEY);
+    return saved === '3d' || saved === 'grid' ? saved : null;
   }
 
   /* ------------------------------------------------------------------------
@@ -228,6 +436,65 @@
     }
   };
 
+  const FALLBACK_TELEMETRY = buildTelemetryMap({
+    'nexus-events': {
+      stars: 0,
+      language: 'Java',
+      pushedAt: '2026-12-20T00:00:00Z',
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/Nexus-Events'
+    },
+    'monitoring-system': {
+      stars: 0,
+      language: 'C++',
+      pushedAt: '2026-12-22T07:31:38Z',
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/Monitoring-System'
+    },
+    'chatcli-sp-': {
+      stars: 0,
+      language: 'C++',
+      pushedAt: '2026-12-22T06:36:42Z',
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/ChatCLI-SP-'
+    },
+    'travel_planner_init': {
+      stars: 0,
+      language: 'Dart',
+      pushedAt: '2026-12-22T21:45:47Z',
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/Travel_planner_init'
+    },
+    'mail_validator': {
+      stars: 0,
+      language: 'JavaScript',
+      pushedAt: null,
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/Mail_Validator'
+    },
+    'banking_system_cpp': {
+      stars: 0,
+      language: 'C++',
+      pushedAt: null,
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/Banking_System_CPP'
+    },
+    'task-planner': {
+      stars: 0,
+      language: 'Shell',
+      pushedAt: null,
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/Task-Planner'
+    },
+    'tic_tac_toe_cpp': {
+      stars: 0,
+      language: 'C++',
+      pushedAt: null,
+      forks: 0,
+      url: 'https://github.com/Himanshur-debug/Tic_Tac_Toe_Cpp'
+    }
+  });
+
   const LANG_COLORS = {
     'C++': '#00599C',
     'C#': '#239120',
@@ -242,15 +509,63 @@
     Other: '#64748B'
   };
 
+  function getLangColor(lang) {
+    return typeof lang === 'string' && Object.prototype.hasOwnProperty.call(LANG_COLORS, lang)
+      ? LANG_COLORS[lang]
+      : LANG_COLORS.Other;
+  }
+
   /* ------------------------------------------------------------------------
-   * Theme Toggle (Synced with theme-init.js & accessible aria state)
+   * Breakpoints, Motion Preference & Unified State
    * ---------------------------------------------------------------------- */
   const root = document.documentElement;
+  const heroDesktopMq = window.matchMedia('(min-width: 961px)');
+  const desktopMq = window.matchMedia('(min-width: 721px)');
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const printMq = typeof window.matchMedia === 'function' ? window.matchMedia('print') : { matches: false };
+
+  const savedViewPref = readSavedViewMode();
+  const initialWebglOk = detectWebGLSupport();
+
+  const state = {
+    filter: 'all',
+    filteredProjects: PROJECTS.slice(),
+    savedViewPref,
+    webglOk: initialWebglOk,
+    contextLost: false,
+    viewMode:
+      initialWebglOk && !reducedMotionQuery.matches
+        ? savedViewPref ?? (desktopMq.matches ? '3d' : 'grid')
+        : 'grid',
+    telemetryMap: FALLBACK_TELEMETRY,
+    heroMounted: false,
+    heroIntersecting: true,
+    carouselMounted: false,
+    carouselIntersecting: !('IntersectionObserver' in window),
+    modalOpen: false,
+    activeModalProjectId: null,
+    activeIndex: 0,
+    heroMountGen: 0,
+    carouselMountGen: 0,
+    lumeModule: null,
+    lumeModulePromise: null,
+    lumeLoadFailed: false,
+    bootScheduled: false,
+    noticeRaf: null
+  };
+
+  /* ------------------------------------------------------------------------
+   * Theme Toggle (Synced with theme-init.js, accessible aria state & LUME)
+   * ---------------------------------------------------------------------- */
   const themeToggle = document.getElementById('theme-toggle');
+
+  function getCurrentTheme() {
+    return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
 
   function syncThemeButton() {
     if (!themeToggle) return;
-    const isLight = root.getAttribute('data-theme') === 'light';
+    const isLight = getCurrentTheme() === 'light';
     themeToggle.setAttribute('aria-pressed', String(isLight));
     themeToggle.setAttribute(
       'aria-label',
@@ -261,10 +576,13 @@
   syncThemeButton();
 
   themeToggle?.addEventListener('click', () => {
-    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
-    safeStorageSet('himanshu-theme', next);
+    safeStorageSet(THEME_KEY, next);
     syncThemeButton();
+    if (state.lumeModule && typeof state.lumeModule.updateTheme === 'function') {
+      state.lumeModule.updateTheme(next);
+    }
   });
 
   /* ------------------------------------------------------------------------
@@ -299,11 +617,6 @@
     }
   });
 
-  const desktopMq = window.matchMedia('(min-width: 721px)');
-  desktopMq.addEventListener?.('change', (e) => {
-    if (e.matches) closeMobileDrawer(false);
-  });
-
   /* ------------------------------------------------------------------------
    * Role Typer Animation (Zero-CLS ghost sizer, live reduced-motion & tab pause)
    * ---------------------------------------------------------------------- */
@@ -327,7 +640,6 @@
     });
   }
 
-  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let typerTimer = null;
   let roleIdx = 0;
   let charIdx = roles[0].length;
@@ -377,27 +689,30 @@
     scheduleTyper(2400);
   }
 
-  reducedMotionQuery.addEventListener?.('change', (e) => {
-    if (e.matches) {
-      stopTyper(true);
-    } else {
-      scheduleTyper(1200);
-    }
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      stopTyper(false);
-    } else if (!reducedMotionQuery.matches) {
-      scheduleTyper(600);
-    }
-  });
-
   /* ------------------------------------------------------------------------
-   * Projects Rendering (Safe DOM Construction), WAI-ARIA Tabs & Modal Focus Trap
+   * DOM References for Hero 3D Stage, Projects Toolbar, Carousel & Modal
    * ---------------------------------------------------------------------- */
+  const heroLumeStage = document.getElementById('hero-lume-stage');
+  const portraitStage = heroLumeStage?.querySelector('.portrait-stage') || null;
+  const projectsPanel = document.getElementById('projects-panel');
   const projectsGrid = document.getElementById('projects-grid');
+  const projectsEmpty = document.getElementById('projects-empty');
+  const projectsStageNotice = document.getElementById('projects-stage-notice');
   const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+  const viewMode3dBtn = document.getElementById('view-mode-3d');
+  const viewModeGridBtn = document.getElementById('view-mode-grid');
+
+  const carouselRegion = document.getElementById('carousel-region');
+  const carouselHint = document.getElementById('carousel-hint');
+  const carouselLumeStage = document.getElementById('carousel-lume-stage');
+  const carouselControls = document.getElementById('carousel-controls');
+  const carouselPrevBtn = document.getElementById('carousel-prev');
+  const carouselNextBtn = document.getElementById('carousel-next');
+  const carouselDotsEl = document.getElementById('carousel-dots');
+  const carouselCounterEl = document.getElementById('carousel-counter');
+  const carouselSingleCaption = document.getElementById('carousel-single-caption');
+  const carouselStatusEl = document.getElementById('carousel-status');
+
   const modalBackdrop = document.getElementById('project-modal');
   const modalDialog = modalBackdrop?.querySelector('.modal-dialog');
   const modalCategory = document.getElementById('modal-category');
@@ -415,6 +730,74 @@
   ].filter(Boolean);
 
   let lastFocusedTrigger = null;
+
+  /* ------------------------------------------------------------------------
+   * Stage Notice (1-rAF live region announcement for screen readers)
+   * ---------------------------------------------------------------------- */
+  function showStageNotice(message) {
+    if (!projectsStageNotice) return;
+    if (state.noticeRaf !== null) {
+      window.cancelAnimationFrame(state.noticeRaf);
+      state.noticeRaf = null;
+    }
+    projectsStageNotice.textContent = '';
+    projectsStageNotice.hidden = false;
+    state.noticeRaf = window.requestAnimationFrame(() => {
+      state.noticeRaf = null;
+      projectsStageNotice.textContent = message;
+    });
+  }
+
+  function hideStageNotice() {
+    if (!projectsStageNotice) return;
+    if (state.noticeRaf !== null) {
+      window.cancelAnimationFrame(state.noticeRaf);
+      state.noticeRaf = null;
+    }
+    projectsStageNotice.textContent = '';
+    projectsStageNotice.hidden = true;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Shared Telemetry Row (2D Grid cards — mirrors 3D monolith telemetry)
+   * ---------------------------------------------------------------------- */
+  function populateTelemetryRow(rowEl, project) {
+    const key = extractRepoKey(project.repoUrl);
+    const entry = key ? state.telemetryMap[key] : null;
+    const frag = document.createDocumentFragment();
+
+    if (entry) {
+      if (entry.language) {
+        const langWrap = document.createElement('span');
+        langWrap.className = 'telemetry-item telemetry-lang';
+        const dot = document.createElement('span');
+        dot.className = 'telemetry-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        dot.style.backgroundColor = getLangColor(entry.language);
+        const text = document.createElement('span');
+        text.textContent = entry.language;
+        langWrap.append(dot, text);
+        frag.appendChild(langWrap);
+      }
+
+      const dateText = formatTelemetryDate(entry.pushedAt);
+      if (dateText) {
+        const dateEl = document.createElement('span');
+        dateEl.className = 'telemetry-item telemetry-updated';
+        dateEl.textContent = `Updated ${dateText}`;
+        frag.appendChild(dateEl);
+      }
+
+      if (entry.stars > 0) {
+        const starsEl = document.createElement('span');
+        starsEl.className = 'telemetry-item telemetry-stars';
+        starsEl.textContent = `\u2605 ${entry.stars}`;
+        frag.appendChild(starsEl);
+      }
+    }
+
+    rowEl.replaceChildren(frag);
+  }
 
   function buildProjectCard(project) {
     const article = document.createElement('article');
@@ -443,6 +826,10 @@
     const desc = document.createElement('p');
     desc.className = 'project-desc';
     desc.textContent = project.summary;
+
+    const telemetryRow = document.createElement('div');
+    telemetryRow.className = 'project-telemetry';
+    populateTelemetryRow(telemetryRow, project);
 
     const tagsWrap = document.createElement('div');
     tagsWrap.className = 'project-tags';
@@ -478,38 +865,475 @@
     detailsBtn.textContent = 'Details \u2192';
     actions.appendChild(detailsBtn);
 
-    article.append(top, title, desc, tagsWrap, actions);
+    article.append(top, title, desc, telemetryRow, tagsWrap, actions);
     return article;
   }
 
-  function renderProjects(filter = 'all') {
+  function renderProjectsGrid(list) {
     if (!projectsGrid) return;
-    const list =
-      filter === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === filter);
-
     const frag = document.createDocumentFragment();
-    if (!list.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty-state';
-      empty.textContent = 'No projects match this category yet.';
-      frag.appendChild(empty);
-    } else {
-      list.forEach((project) => frag.appendChild(buildProjectCard(project)));
-    }
+    list.forEach((project) => frag.appendChild(buildProjectCard(project)));
     projectsGrid.replaceChildren(frag);
   }
 
+  function patchGridTelemetry() {
+    if (!projectsGrid) return;
+    const cards = projectsGrid.querySelectorAll('.project-card[data-project-id]');
+    cards.forEach((card) => {
+      const id = card.dataset.projectId;
+      const project = PROJECTS.find((p) => p.id === id);
+      const row = card.querySelector('.project-telemetry');
+      if (project && row) {
+        populateTelemetryRow(row, project);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+   * Derived Lifecycle Coordinator & Lazy LUME Scene Loader
+   * ---------------------------------------------------------------------- */
+  const shouldMountHero = () =>
+    state.webglOk &&
+    !state.contextLost &&
+    !state.lumeLoadFailed &&
+    !reducedMotionQuery.matches &&
+    !printMq.matches &&
+    heroDesktopMq.matches &&
+    Boolean(heroLumeStage);
+
+  const shouldMountCarousel = () =>
+    state.webglOk &&
+    !state.contextLost &&
+    !state.lumeLoadFailed &&
+    !reducedMotionQuery.matches &&
+    state.viewMode === '3d' &&
+    state.filteredProjects.length > 0 &&
+    Boolean(carouselLumeStage);
+
+  const shouldRunHero = () =>
+    state.heroMounted &&
+    state.heroIntersecting &&
+    !document.hidden &&
+    !state.modalOpen &&
+    !reducedMotionQuery.matches &&
+    !printMq.matches &&
+    heroDesktopMq.matches &&
+    state.webglOk;
+
+  const shouldRunCarousel = () =>
+    state.carouselMounted &&
+    state.carouselIntersecting &&
+    state.viewMode === '3d' &&
+    state.filteredProjects.length > 0 &&
+    !document.hidden &&
+    !state.modalOpen &&
+    !reducedMotionQuery.matches &&
+    state.webglOk;
+
+  function syncSceneRunState() {
+    if (!state.lumeModule) return;
+    state.lumeModule.setHeroPaused(!shouldRunHero());
+    state.lumeModule.setCarouselPaused(!shouldRunCarousel());
+  }
+
+  function syncCarouselControls(payload) {
+    const count =
+      payload && typeof payload.count === 'number'
+        ? payload.count
+        : state.filteredProjects.length;
+    const activeIndex =
+      payload && typeof payload.activeIndex === 'number' && count > 0
+        ? Math.min(Math.max(0, payload.activeIndex), count - 1)
+        : 0;
+    const project =
+      (payload && payload.project) || (count > 0 ? state.filteredProjects[activeIndex] : null);
+
+    state.activeIndex = activeIndex;
+
+    if (carouselControls) {
+      carouselControls.hidden = count === 0;
+    }
+
+    if (count === 0) {
+      if (carouselHint) carouselHint.hidden = true;
+      if (carouselDotsEl) carouselDotsEl.replaceChildren();
+      if (carouselCounterEl) carouselCounterEl.textContent = '0 / 0';
+      if (carouselSingleCaption) carouselSingleCaption.hidden = true;
+      if (carouselStatusEl) carouselStatusEl.textContent = '';
+      return;
+    }
+
+    const isSingle = count === 1;
+    const isDual = count === 2;
+
+    if (carouselHint) {
+      carouselHint.hidden = isSingle || reducedMotionQuery.matches;
+    }
+    if (carouselPrevBtn) {
+      carouselPrevBtn.disabled = isSingle || (isDual && activeIndex <= 0);
+    }
+    if (carouselNextBtn) {
+      carouselNextBtn.disabled = isSingle || (isDual && activeIndex >= count - 1);
+    }
+    if (carouselSingleCaption) {
+      carouselSingleCaption.hidden = !isSingle;
+      if (isSingle) carouselSingleCaption.textContent = '1 of 1 project';
+    }
+    if (carouselCounterEl) {
+      carouselCounterEl.hidden = isSingle;
+      carouselCounterEl.textContent = `${activeIndex + 1} / ${count}`;
+    }
+
+    if (carouselDotsEl) {
+      carouselDotsEl.hidden = isSingle;
+      if (isSingle) {
+        carouselDotsEl.replaceChildren();
+      } else {
+        const expectedIds = state.filteredProjects.map((p) => p.id).join('|');
+        if (carouselDotsEl.dataset.projectIds !== expectedIds) {
+          carouselDotsEl.dataset.projectIds = expectedIds;
+          const frag = document.createDocumentFragment();
+          state.filteredProjects.forEach((p, idx) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'carousel-dot';
+            dot.dataset.slideIndex = String(idx);
+            dot.setAttribute('aria-label', `Show project ${idx + 1} of ${count}: ${p.title}`);
+            dot.addEventListener('click', () => goToSlide(idx));
+            frag.appendChild(dot);
+          });
+          carouselDotsEl.replaceChildren(frag);
+        }
+        const dots = carouselDotsEl.querySelectorAll('.carousel-dot');
+        dots.forEach((dot, idx) => {
+          const isCurrent = idx === activeIndex;
+          dot.classList.toggle('is-active', isCurrent);
+          if (isCurrent) dot.setAttribute('aria-current', 'true');
+          else dot.removeAttribute('aria-current');
+        });
+      }
+    }
+
+    if (carouselStatusEl && project) {
+      carouselStatusEl.textContent = `Project ${activeIndex + 1} of ${count}: ${project.title}`;
+    }
+  }
+
+  function syncProjectsViewUI() {
+    const count = state.filteredProjects.length;
+    const is3d =
+      state.viewMode === '3d' &&
+      state.webglOk &&
+      !state.contextLost &&
+      !state.lumeLoadFailed &&
+      !reducedMotionQuery.matches;
+
+    if (viewMode3dBtn) {
+      viewMode3dBtn.classList.toggle('is-active', is3d);
+      viewMode3dBtn.setAttribute('aria-pressed', String(is3d));
+      viewMode3dBtn.disabled = !state.webglOk || state.contextLost || state.lumeLoadFailed;
+      if (viewMode3dBtn.disabled) {
+        viewMode3dBtn.setAttribute('aria-describedby', 'projects-stage-notice');
+      } else {
+        viewMode3dBtn.removeAttribute('aria-describedby');
+      }
+    }
+    if (viewModeGridBtn) {
+      viewModeGridBtn.classList.toggle('is-active', !is3d);
+      viewModeGridBtn.setAttribute('aria-pressed', String(!is3d));
+    }
+
+    if (count === 0) {
+      if (carouselRegion) carouselRegion.hidden = true;
+      if (projectsGrid) projectsGrid.hidden = true;
+      if (projectsEmpty) projectsEmpty.hidden = false;
+      syncCarouselControls({ activeIndex: 0, count: 0, project: null });
+      return;
+    }
+
+    if (projectsEmpty) projectsEmpty.hidden = true;
+    if (carouselRegion) carouselRegion.hidden = !is3d;
+    if (projectsGrid) projectsGrid.hidden = is3d;
+
+    if (is3d) {
+      syncCarouselControls({
+        activeIndex: Math.min(state.activeIndex, count - 1),
+        count,
+        project: state.filteredProjects[Math.min(state.activeIndex, count - 1)] || null
+      });
+    } else if (carouselStatusEl) {
+      carouselStatusEl.textContent = '';
+    }
+  }
+
+  function handleWebGLUnavailable(message) {
+    state.webglOk = false;
+    state.contextLost = true;
+    state.heroMountGen += 1;
+    state.carouselMountGen += 1;
+    state.viewMode = 'grid';
+
+    if (state.lumeModule) {
+      try {
+        if (typeof state.lumeModule.destroy === 'function') {
+          state.lumeModule.destroy();
+        }
+      } catch {
+        // Ignore teardown errors during fallback
+      }
+    }
+    state.heroMounted = false;
+    state.carouselMounted = false;
+    if (carouselStatusEl) carouselStatusEl.textContent = '';
+
+    syncProjectsViewUI();
+    showStageNotice(message);
+  }
+
+  function handleContextLost() {
+    if (state.contextLost) return;
+    handleWebGLUnavailable(NOTICE_CONTEXT_LOST);
+  }
+
+  function ensureLumeModule() {
+    if (state.lumeModule) return Promise.resolve(state.lumeModule);
+    if (state.lumeLoadFailed) return Promise.resolve(null);
+    if (!state.lumeModulePromise) {
+      state.lumeModulePromise = import(LUME_MODULE_PATH)
+        .then((mod) => {
+          state.lumeModule = mod;
+          return mod;
+        })
+        .catch(() => {
+          state.lumeLoadFailed = true;
+          state.lumeModulePromise = null;
+          handleWebGLUnavailable(NOTICE_WEBGL_UNAVAILABLE);
+          return null;
+        });
+    }
+    return state.lumeModulePromise;
+  }
+
+  function unmountHero() {
+    if (!state.heroMounted) return;
+    state.heroMounted = false;
+    if (state.lumeModule && typeof state.lumeModule.destroyHero === 'function') {
+      state.lumeModule.destroyHero();
+    } else if (state.lumeModule && typeof state.lumeModule.setHeroPaused === 'function') {
+      state.lumeModule.setHeroPaused(true);
+    }
+  }
+
+  function unmountCarousel() {
+    if (!state.carouselMounted) return;
+    state.carouselMounted = false;
+    if (state.lumeModule && typeof state.lumeModule.destroyCarousel === 'function') {
+      state.lumeModule.destroyCarousel();
+    } else if (state.lumeModule && typeof state.lumeModule.setCarouselPaused === 'function') {
+      state.lumeModule.setCarouselPaused(true);
+    }
+  }
+
+  async function syncMountState() {
+    const needHero = shouldMountHero();
+    const needCarousel = shouldMountCarousel();
+
+    if (!needHero && state.heroMounted) unmountHero();
+    if (!needCarousel && state.carouselMounted) {
+      syncSceneRunState();
+    }
+
+    if (!needHero && !needCarousel) {
+      syncSceneRunState();
+      return;
+    }
+
+    const heroGen = needHero ? ++state.heroMountGen : state.heroMountGen;
+    const carouselGen = needCarousel ? ++state.carouselMountGen : state.carouselMountGen;
+    const mod = await ensureLumeModule();
+    if (!mod) return;
+
+    // Re-evaluate live predicates independently after async dynamic import
+    if (needHero && heroGen === state.heroMountGen && shouldMountHero() && !state.heroMounted && heroLumeStage) {
+      const heroRes = mod.initHeroScene({
+        container: heroLumeStage,
+        restoreParent: portraitStage,
+        theme: getCurrentTheme(),
+        onContextLost: () => handleContextLost('hero')
+      });
+      if (heroRes && heroRes.ok) {
+        state.heroMounted = true;
+      } else {
+        handleWebGLUnavailable(NOTICE_WEBGL_UNAVAILABLE);
+        return;
+      }
+    }
+
+    if (
+      needCarousel &&
+      carouselGen === state.carouselMountGen &&
+      shouldMountCarousel() &&
+      !state.carouselMounted &&
+      carouselLumeStage
+    ) {
+      const carouselRes = mod.initCarouselScene({
+        container: carouselLumeStage,
+        projects: state.filteredProjects,
+        telemetryMap: state.telemetryMap,
+        theme: getCurrentTheme(),
+        onActiveChange: (info) => syncCarouselControls(info),
+        onOpenModal: (projectId, triggerEl) => openProjectModal(projectId, triggerEl),
+        onContextLost: () => handleContextLost('carousel')
+      });
+      if (carouselRes && carouselRes.ok) {
+        state.carouselMounted = true;
+        const result = mod.updateProjects(state.filteredProjects, state.telemetryMap);
+        if (result) syncCarouselControls(result);
+      } else {
+        handleWebGLUnavailable(NOTICE_WEBGL_UNAVAILABLE);
+        return;
+      }
+    }
+
+    if (typeof mod.updateTheme === 'function') {
+      mod.updateTheme(getCurrentTheme());
+    }
+    syncSceneRunState();
+  }
+
+  function scheduleLumeBoot() {
+    if (state.bootScheduled || state.lumeModule || state.lumeLoadFailed) return;
+    if (!shouldMountHero() && !shouldMountCarousel()) return;
+    state.bootScheduled = true;
+
+    const triggerIdle = () => {
+      const run = () => {
+        state.bootScheduled = false;
+        syncMountState();
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 1500 });
+      } else {
+        window.setTimeout(run, 150);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      triggerIdle();
+    } else {
+      window.addEventListener('load', triggerIdle, { once: true });
+    }
+  }
+
+  function stepSlide(delta) {
+    if (!state.carouselMounted || !state.lumeModule) return;
+    const result = state.lumeModule.stepCarousel(delta);
+    if (result) syncCarouselControls(result);
+  }
+
+  function goToSlide(index) {
+    if (!state.carouselMounted || !state.lumeModule) return;
+    const result = state.lumeModule.goToProject(index);
+    if (result) syncCarouselControls(result);
+  }
+
+  carouselPrevBtn?.addEventListener('click', () => stepSlide(-1));
+  carouselNextBtn?.addEventListener('click', () => stepSlide(1));
+
+  carouselRegion?.addEventListener('keydown', (e) => {
+    if (state.viewMode !== '3d' || state.filteredProjects.length <= 1) return;
+    const target = e.target;
+    if (target && target.closest && target.closest('.filter-bar, input, textarea, select')) {
+      return;
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepSlide(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepSlide(1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToSlide(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToSlide(state.filteredProjects.length - 1);
+    }
+  });
+
+  function setViewMode(mode, persist = true) {
+    if (mode !== '3d' && mode !== 'grid') return;
+    if (mode === '3d' && (!state.webglOk || state.contextLost || state.lumeLoadFailed)) return;
+    if (mode === '3d' && reducedMotionQuery.matches) return;
+
+    if (persist) {
+      state.savedViewPref = mode;
+      safeStorageSet(VIEW_MODE_KEY, mode);
+    }
+
+    state.viewMode = reducedMotionQuery.matches ? 'grid' : mode;
+    syncProjectsViewUI();
+
+    if (state.viewMode === '3d') {
+      if (state.carouselMounted && state.lumeModule) {
+        const result = state.lumeModule.updateProjects(state.filteredProjects, state.telemetryMap);
+        if (result) syncCarouselControls(result);
+        syncSceneRunState();
+      } else if (state.lumeModule) {
+        syncMountState();
+      } else {
+        scheduleLumeBoot();
+      }
+    } else {
+      state.carouselMountGen += 1;
+      if (!desktopMq.matches && state.carouselMounted) {
+        unmountCarousel();
+      }
+      syncSceneRunState();
+    }
+  }
+
+  viewMode3dBtn?.addEventListener('click', () => setViewMode('3d', true));
+  viewModeGridBtn?.addEventListener('click', () => setViewMode('grid', true));
+
+  /* ------------------------------------------------------------------------
+   * Projects Filtering, WAI-ARIA Tabs & Accessible Modal Focus Trap
+   * ---------------------------------------------------------------------- */
+  function renderProjects(filter = 'all') {
+    state.filter = filter;
+    state.filteredProjects =
+      filter === 'all' ? PROJECTS.slice() : PROJECTS.filter((p) => p.category === filter);
+    state.activeIndex = 0;
+
+    renderProjectsGrid(state.filteredProjects);
+    syncProjectsViewUI();
+
+    if (state.carouselMounted && state.lumeModule) {
+      const result = state.lumeModule.updateProjects(state.filteredProjects, state.telemetryMap);
+      if (result) syncCarouselControls(result);
+      syncSceneRunState();
+    } else if (shouldMountCarousel()) {
+      if (state.lumeModule) syncMountState();
+      else scheduleLumeBoot();
+    }
+  }
+
   function activateFilterTab(btn, focusTab = false) {
+    const nextFilter = btn.dataset.filter || 'all';
+    const isAlreadyActive = nextFilter === state.filter && btn.getAttribute('aria-selected') === 'true';
     filterButtons.forEach((b) => {
       const active = b === btn;
       b.classList.toggle('is-active', active);
       b.setAttribute('aria-selected', String(active));
       b.setAttribute('tabindex', active ? '0' : '-1');
     });
-    if (projectsGrid && btn.id) {
-      projectsGrid.setAttribute('aria-labelledby', btn.id);
+    const panelTarget = projectsPanel || projectsGrid;
+    if (panelTarget && btn.id) {
+      panelTarget.setAttribute('aria-labelledby', btn.id);
     }
-    renderProjects(btn.dataset.filter);
+    if (!isAlreadyActive) {
+      renderProjects(nextFilter);
+    }
     if (focusTab) btn.focus();
   }
 
@@ -550,6 +1374,10 @@
     if (!project || !modalBackdrop) return;
 
     lastFocusedTrigger = triggerEl || null;
+    state.activeModalProjectId = projectId;
+    state.modalOpen = true;
+    syncSceneRunState();
+
     if (modalCategory) modalCategory.textContent = project.categoryLabel;
     if (modalTitle) modalTitle.textContent = project.title;
     if (modalDesc) modalDesc.textContent = project.summary;
@@ -592,7 +1420,43 @@
     modalBackdrop.hidden = true;
     document.body.style.overflow = '';
     setBackgroundInert(false);
-    lastFocusedTrigger?.focus();
+
+    const projectId = state.activeModalProjectId;
+    state.modalOpen = false;
+    state.activeModalProjectId = null;
+    syncSceneRunState();
+
+    const triggerToRestore = lastFocusedTrigger;
+    lastFocusedTrigger = null;
+
+    if (
+      triggerToRestore &&
+      triggerToRestore.isConnected &&
+      !triggerToRestore.closest('[inert]') &&
+      !triggerToRestore.closest('[hidden]')
+    ) {
+      triggerToRestore.focus();
+      return;
+    }
+
+    if (projectId) {
+      const escapedId =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(projectId)
+          : projectId.replace(/"/g, '\\"');
+      const scope =
+        state.viewMode === '3d' && carouselRegion && !carouselRegion.hidden
+          ? carouselRegion
+          : projectsGrid;
+      const fallbackTrigger = scope?.querySelector(`[data-open-modal="${escapedId}"]`);
+      if (fallbackTrigger && !fallbackTrigger.closest('[inert]') && !fallbackTrigger.closest('[hidden]')) {
+        fallbackTrigger.focus();
+        return;
+      }
+    }
+
+    const activeTab = filterButtons.find((b) => b.getAttribute('aria-selected') === 'true');
+    activeTab?.focus();
   }
 
   projectsGrid?.addEventListener('click', (e) => {
@@ -633,10 +1497,125 @@
     }
   });
 
-  renderProjects('all');
+  /* ------------------------------------------------------------------------
+   * Breakpoint, Motion & Visibility Listeners
+   * ---------------------------------------------------------------------- */
+  heroDesktopMq.addEventListener?.('change', (e) => {
+    if (!e.matches) {
+      state.heroMountGen += 1;
+      unmountHero();
+      syncSceneRunState();
+    } else if (shouldMountHero()) {
+      if (state.lumeModule) syncMountState();
+      else scheduleLumeBoot();
+    }
+  });
+
+  desktopMq.addEventListener?.('change', (e) => {
+    if (e.matches) closeMobileDrawer(false);
+    if (!e.matches && state.viewMode === 'grid' && state.carouselMounted) {
+      state.carouselMountGen += 1;
+      unmountCarousel();
+    }
+    if (state.savedViewPref === null && state.webglOk && !state.contextLost && !reducedMotionQuery.matches) {
+      state.viewMode = e.matches ? '3d' : 'grid';
+      syncProjectsViewUI();
+      if (state.viewMode === '3d') {
+        if (state.lumeModule) syncMountState();
+        else scheduleLumeBoot();
+      } else {
+        state.carouselMountGen += 1;
+        unmountCarousel();
+        syncSceneRunState();
+      }
+    }
+  });
+
+  reducedMotionQuery.addEventListener?.('change', (e) => {
+    if (e.matches) {
+      root.setAttribute('data-reduced-motion', 'true');
+      stopTyper(true);
+      state.heroMountGen += 1;
+      state.carouselMountGen += 1;
+      state.viewMode = 'grid';
+      unmountHero();
+      unmountCarousel();
+      syncProjectsViewUI();
+    } else {
+      root.removeAttribute('data-reduced-motion');
+      scheduleTyper(1200);
+      if (state.webglOk && !state.contextLost && !state.lumeLoadFailed) {
+        state.viewMode = state.savedViewPref ?? (desktopMq.matches ? '3d' : 'grid');
+      }
+      syncProjectsViewUI();
+      if (state.lumeModule) syncMountState();
+      else scheduleLumeBoot();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopTyper(false);
+    } else if (!reducedMotionQuery.matches) {
+      scheduleTyper(600);
+    }
+    syncSceneRunState();
+  });
+
+  function handleEnterPrint() {
+    state.heroMountGen += 1;
+    if (state.heroMounted) {
+      unmountHero();
+    }
+    syncSceneRunState();
+  }
+
+  function handleExitPrint() {
+    if (shouldMountHero()) {
+      if (state.lumeModule) syncMountState();
+      else scheduleLumeBoot();
+    } else {
+      syncSceneRunState();
+    }
+  }
+
+  window.addEventListener('beforeprint', handleEnterPrint);
+  window.addEventListener('afterprint', handleExitPrint);
+  printMq.addEventListener?.('change', (e) => {
+    if (e.matches) handleEnterPrint();
+    else handleExitPrint();
+  });
+
+  if ('IntersectionObserver' in window) {
+    const stageObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.target === heroLumeStage) {
+            state.heroIntersecting = entry.isIntersecting;
+          } else if (entry.target === projectsPanel) {
+            state.carouselIntersecting = entry.isIntersecting;
+          }
+        });
+        syncSceneRunState();
+      },
+      { threshold: 0.05 }
+    );
+    if (heroLumeStage) stageObserver.observe(heroLumeStage);
+    if (projectsPanel) stageObserver.observe(projectsPanel);
+  }
 
   /* ------------------------------------------------------------------------
-   * Live GitHub Telemetry (XSS-Safe DOM, 15-min TTL Cache, Timeout & Rate-Limit)
+   * Initial Projects & WebGL Unavailable Notice Setup
+   * ---------------------------------------------------------------------- */
+  renderProjects('all');
+  if (!state.webglOk) {
+    showStageNotice(NOTICE_WEBGL_UNAVAILABLE);
+  } else {
+    hideStageNotice();
+  }
+
+  /* ------------------------------------------------------------------------
+   * Live GitHub Telemetry (XSS-Safe DOM, v3 Schema Validation, 15-min TTL)
    * ---------------------------------------------------------------------- */
   function renderGitHubSection(data, statusLabel) {
     const reposEl = document.getElementById('gh-public-repos');
@@ -674,7 +1653,7 @@
         const pctNum = (count / total) * 100;
         const pctText = pctNum.toFixed(1);
         const pctRound = Math.round(pctNum);
-        const color = LANG_COLORS[lang] || LANG_COLORS.Other;
+        const color = getLangColor(lang);
         ariaParts.push(`${lang} ${pctRound}%`);
 
         const seg = document.createElement('div');
@@ -737,18 +1716,9 @@
         const langSpan = document.createElement('span');
         langSpan.textContent = repo.language || 'Code';
 
-        const dateRaw = repo.pushed_at || repo.updated_at;
-        const parsedDate = dateRaw ? new Date(dateRaw) : null;
-        const updatedLabel =
-          parsedDate && !Number.isNaN(parsedDate.getTime())
-            ? `Updated ${parsedDate.toLocaleDateString('en-US', {
-                month: 'short',
-                year: 'numeric'
-              })}`
-            : '';
-
+        const updatedStr = formatTelemetryDate(repo.pushed_at || repo.updated_at);
         const dateSpan = document.createElement('span');
-        dateSpan.textContent = updatedLabel;
+        dateSpan.textContent = updatedStr ? `Updated ${updatedStr}` : '';
 
         foot.append(langSpan, dateSpan);
         tile.append(nameEl, descEl, foot);
@@ -758,29 +1728,57 @@
     }
   }
 
+  function applyTelemetryMap(nextMap) {
+    state.telemetryMap = nextMap;
+    patchGridTelemetry();
+    if (state.carouselMounted && state.lumeModule) {
+      const result = state.lumeModule.updateProjects(state.filteredProjects, state.telemetryMap);
+      if (result) syncCarouselControls(result);
+    }
+  }
+
+  function readBackoffUntil() {
+    const raw = safeStorageGet(GH_BACKOFF_KEY);
+    if (!raw) return 0;
+    const ts = Number(raw);
+    if (!Number.isFinite(ts) || ts <= 0) {
+      safeStorageRemove(GH_BACKOFF_KEY);
+      return 0;
+    }
+    return ts;
+  }
+
   function readCachedGitHub() {
+    safeStorageRemove(GH_LEGACY_CACHE_KEY);
     const raw = safeStorageGet(GH_CACHE_KEY);
     if (!raw) return null;
     try {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.expiresAt === 'number' && parsed.data) {
-        return parsed;
+      const valid = validateTelemetryCache(parsed);
+      if (!valid) {
+        safeStorageRemove(GH_CACHE_KEY);
+        return null;
       }
+      return valid;
     } catch {
+      safeStorageRemove(GH_CACHE_KEY);
       return null;
     }
-    return null;
   }
 
   const cachedGh = readCachedGitHub();
   if (cachedGh) {
+    state.telemetryMap =
+      Object.keys(cachedGh.telemetry).length > 0 ? cachedGh.telemetry : FALLBACK_TELEMETRY;
     renderGitHubSection(cachedGh.data, 'Synced from GitHub (cached)');
+    patchGridTelemetry();
   } else {
     renderGitHubSection(FALLBACK_GITHUB, 'Cached GitHub snapshot');
   }
 
   async function syncGitHubLive() {
     const now = Date.now();
+    if (now < readBackoffUntil()) return;
     if (cachedGh && now < cachedGh.expiresAt) return;
 
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -801,22 +1799,15 @@
         )
       ]);
 
-      // Respect GitHub rate limits by caching backoff until reset timestamp
-      if (userRes.status === 403 || reposRes.status === 403) {
-        const resetSec = Number(
-          reposRes.headers.get('X-RateLimit-Reset') ||
-            userRes.headers.get('X-RateLimit-Reset') ||
-            0
-        );
-        const backoffUntil =
-          resetSec > 0 ? resetSec * 1000 : now + GH_CACHE_TTL_MS;
-        safeStorageSet(
-          GH_CACHE_KEY,
-          JSON.stringify({
-            expiresAt: backoffUntil,
-            data: cachedGh?.data || FALLBACK_GITHUB
-          })
-        );
+      // Respect GitHub 403/429 rate limits in a dedicated backoff key without poisoning cache
+      const isUserLimited = userRes.status === 403 || userRes.status === 429;
+      const isReposLimited = reposRes.status === 403 || reposRes.status === 429;
+      if (isUserLimited || isReposLimited) {
+        const limitedRes = isReposLimited ? reposRes : userRes;
+        const retryAfter = limitedRes.headers.get('Retry-After') || '';
+        const resetHeader = limitedRes.headers.get('X-RateLimit-Reset') || '';
+        const backoffMs = clampBackoffMs(resetHeader, now, retryAfter);
+        safeStorageSet(GH_BACKOFF_KEY, String(now + backoffMs));
         return;
       }
 
@@ -824,48 +1815,64 @@
 
       const user = await userRes.json();
       const repos = await reposRes.json();
-      if (!Array.isArray(repos)) return;
+      if (!user || typeof user !== 'object' || Array.isArray(user) || !Array.isArray(repos)) return;
 
       const portfolioRepo = `${GITHUB_USERNAME}.github.io`;
       const relevantRepos = repos.filter(
         (r) =>
           r &&
+          typeof r.name === 'string' &&
           r.name !== GITHUB_USERNAME &&
           r.name !== portfolioRepo &&
           (!r.fork || r.name === 'Monitoring-System')
       );
 
-      const languages = {};
+      const languages = Object.create(null);
       relevantRepos.forEach((r) => {
-        if (r.language) {
-          languages[r.language] = (languages[r.language] || 0) + 1;
+        if (typeof r.language === 'string' && r.language.trim()) {
+          const lang = r.language.trim();
+          languages[lang] = (languages[lang] || 0) + 1;
         }
       });
 
-      const topRecent = relevantRepos.slice(0, 3).map((r) => ({
-        name: r.name,
-        description: r.description,
-        language: r.language,
-        html_url: r.html_url,
-        pushed_at: r.pushed_at || r.updated_at
-      }));
+      const topRecent = relevantRepos
+        .slice(0, 3)
+        .map((r) => {
+          const htmlUrl = isOwnedGitHubUrl(r.html_url);
+          if (!htmlUrl) return null;
+          const dateCandidate = r.pushed_at || r.updated_at || null;
+          return {
+            name: r.name,
+            description: typeof r.description === 'string' ? r.description : '',
+            language: typeof r.language === 'string' && r.language.trim() ? r.language.trim() : null,
+            html_url: htmlUrl,
+            pushed_at: isValidIsoDate(dateCandidate) ? dateCandidate : null
+          };
+        })
+        .filter(Boolean);
+
+      const telemetryMap = buildTelemetryMapFromRepos(relevantRepos);
 
       const freshData = {
-        public_repos: user.public_repos ?? FALLBACK_GITHUB.public_repos,
-        followers: user.followers ?? FALLBACK_GITHUB.followers,
-        following: user.following ?? FALLBACK_GITHUB.following,
+        public_repos: toNonNegInt(user.public_repos) ?? FALLBACK_GITHUB.public_repos,
+        followers: toNonNegInt(user.followers) ?? FALLBACK_GITHUB.followers,
+        following: toNonNegInt(user.following) ?? FALLBACK_GITHUB.following,
         repos: topRecent.length ? topRecent : FALLBACK_GITHUB.repos,
         languages: Object.keys(languages).length ? languages : FALLBACK_GITHUB.languages
       };
 
+      safeStorageRemove(GH_BACKOFF_KEY);
       safeStorageSet(
         GH_CACHE_KEY,
         JSON.stringify({
           expiresAt: now + GH_CACHE_TTL_MS,
-          data: freshData
+          data: freshData,
+          telemetry: telemetryMap
         })
       );
+
       renderGitHubSection(freshData, 'Synced live from GitHub API');
+      applyTelemetryMap(Object.keys(telemetryMap).length ? telemetryMap : FALLBACK_TELEMETRY);
     } catch {
       // Fallback or cached snapshot already rendered cleanly
     } finally {
@@ -874,6 +1881,7 @@
   }
 
   syncGitHubLive();
+  scheduleLumeBoot();
 
   /* ------------------------------------------------------------------------
    * Copy Email (with race-free timer + legacy textarea fallback)
