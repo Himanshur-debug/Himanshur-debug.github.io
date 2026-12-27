@@ -18751,7 +18751,7 @@ let ES = (() => {
     } }, metadata: E }, p, y), Gr(null, t = { value: n }, e, { kind: "class", name: n.name, metadata: E }, null, r), n = t.value, E && Object.defineProperty(n, Symbol.metadata, { enumerable: !0, configurable: !0, writable: !0, value: E }), Ni(n, r);
   })(), n;
 })();
-const TS = [up, kc, bS, ES], Tu = "http://www.w3.org/2000/svg", Ru = 5.5, RS = 6, AS = 280, Au = 0.14, CS = 4, PS = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }), Cu = Object.freeze({ "C#": "#178600", "C++": "#38bdf8", C: "#94a3b8", Java: "#b07219", JavaScript: "#f1e05a", TypeScript: "#3178c6", Dart: "#00b4ab", Python: "#3572a5", Shell: "#89e051", HTML: "#e34c26", CSS: "#563d7c", CMake: "#2dd4bf" }), pp = Object.freeze({ dark: { ambientColor: "#7dd3fc", ambientIntensity: 0.55, keyColor: "#2dd4bf", keyIntensity: 680, rimColor: "#38bdf8", rimIntensity: 380, heroTorusColor: "#0d9488", heroTorusOpacity: 0.42, heroTorusRoughness: 0.65, heroTorusMetalness: 0.22, heroBoxColor: "#38bdf8", heroBoxOpacity: 0.34, heroBoxRoughness: 0.72, heroBoxMetalness: 0.18 }, light: { ambientColor: "#e0f2fe", ambientIntensity: 0.95, keyColor: "#0d9488", keyIntensity: 480, rimColor: "#0284c7", rimIntensity: 260, heroTorusColor: "#0f766e", heroTorusOpacity: 0.26, heroTorusRoughness: 0.72, heroTorusMetalness: 0.15, heroBoxColor: "#0369a1", heroBoxOpacity: 0.22, heroBoxRoughness: 0.75, heroBoxMetalness: 0.12 } });
+const TS = [up, kc, bS, ES], Tu = "http://www.w3.org/2000/svg", Ru = 5.5, RS = 6, AS = 280, Au = 0.14, CS = 3, PS = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }), Cu = Object.freeze({ "C#": "#178600", "C++": "#38bdf8", C: "#94a3b8", Java: "#b07219", JavaScript: "#f1e05a", TypeScript: "#3178c6", Dart: "#00b4ab", Python: "#3572a5", Shell: "#89e051", HTML: "#e34c26", CSS: "#563d7c", CMake: "#2dd4bf" }), pp = Object.freeze({ dark: { ambientColor: "#7dd3fc", ambientIntensity: 0.55, keyColor: "#2dd4bf", keyIntensity: 680, rimColor: "#38bdf8", rimIntensity: 380, heroTorusColor: "#0d9488", heroTorusOpacity: 0.42, heroTorusRoughness: 0.65, heroTorusMetalness: 0.22, heroBoxColor: "#38bdf8", heroBoxOpacity: 0.34, heroBoxRoughness: 0.72, heroBoxMetalness: 0.18 }, light: { ambientColor: "#e0f2fe", ambientIntensity: 0.95, keyColor: "#0d9488", keyIntensity: 480, rimColor: "#0284c7", rimIntensity: 260, heroTorusColor: "#0f766e", heroTorusOpacity: 0.26, heroTorusRoughness: 0.72, heroTorusMetalness: 0.15, heroBoxColor: "#0369a1", heroBoxOpacity: 0.22, heroBoxRoughness: 0.75, heroBoxMetalness: 0.12 } });
 function fp(i, e) {
   try {
     const t = new URL(String(i));
@@ -19059,7 +19059,7 @@ function VS(i, e) {
 }
 function Ep(i) {
   if (!i || i.disposed) return;
-  const e = i.container.clientWidth || 720, t = i.container.clientHeight || 460, r = e >= 960 ? Lt(e * 0.33, 300, 356) : e >= 640 ? Lt(e * 0.46, 280, 360) : Lt(e * 0.84, 250, 340), n = Zs(r), a = Zs(Lt(t - 64, 340, 392)), s = i.projects.length;
+  const e = i.container.clientWidth || 720, t = i.container.clientHeight || 460, r = e >= 960 ? Lt(e * 0.33, 300, 356) : e >= 640 ? Lt(e * 0.46, 280, 360) : Lt(e * 0.84, 250, 340), n = Zs(r), a = Zs(Lt(t - 48, 396, 436)), s = i.projects.length;
   i.stageWidth = e, i.cardWidth = n, i.cardHeight = a, i.container.classList.toggle("is-single", s <= 1), i.ring.setAttribute("position", "0 0 0"), i.ring.setAttribute("rotation", "0 0 0"), s !== 0 && i.items.forEach((o) => {
     o.node.setAttribute("size", `${n} ${a} 0`);
   });
