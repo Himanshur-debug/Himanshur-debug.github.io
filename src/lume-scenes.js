@@ -444,24 +444,25 @@ function applyHeroPalette(state, p) {
   setLightProps(state.ambientLight, p.ambientColor, p.ambientIntensity);
   setLightProps(state.keyLight, p.keyColor, p.keyIntensity);
   setLightProps(state.rimLight, p.rimColor, p.rimIntensity);
-  setMeshMaterial(state.torus, p.heroTorusColor, p.heroTorusOpacity, p.heroTorusRoughness, p.heroTorusMetalness);
-  setMeshMaterial(state.box, p.heroBoxColor, p.heroBoxOpacity, p.heroBoxRoughness, p.heroBoxMetalness);
+}
+
+function toEven(val) {
+  return Math.floor(val / 2) * 2;
 }
 
 function updateHeroLayout(state) {
   if (!state || state.disposed) return;
   const width = state.container.clientWidth || 420;
-  const stageSize = clamp(width, 320, 440);
-  const portraitSize = Math.round(clamp(stageSize * 0.72, 240, 316));
-  const codeWidth = Math.round(clamp(stageSize * 0.94, 300, 404));
-  const codeHeight = 170;
+  // Leave comfortable horizontal breathing room so ±5° 3D tilt never clips card edges
+  const maxCardW = Math.max(280, width - 20);
+  const portraitSize = toEven(clamp(width * 0.70, 240, 312));
+  const codeWidth = toEven(clamp(Math.min(maxCardW, 408), 280, 408));
+  const codeHeight = 176;
 
   state.portraitNode.setAttribute('size', `${portraitSize} ${portraitSize} 0`);
-  state.portraitNode.setAttribute('position', `0 -36 16`);
+  state.portraitNode.setAttribute('position', `0 -48 -24`);
   state.codeNode.setAttribute('size', `${codeWidth} ${codeHeight} 0`);
-  state.codeNode.setAttribute('position', `12 138 56`);
-  state.torus.setAttribute('size', `${Math.round(portraitSize * 0.76)} ${Math.round(portraitSize * 0.76)} 24`);
-  state.box.setAttribute('size', `60 60 60`);
+  state.codeNode.setAttribute('position', `0 132 0`);
 }
 
 function stopHeroMotor(state) {
@@ -489,19 +490,18 @@ function startHeroMotor(state) {
     state.curLightX = lerpNumber(state.curLightX, state.targetLightX, 0.12);
     state.curLightY = lerpNumber(state.curLightY, state.targetLightY, 0.12);
 
+    // Snap near-zero resting rotation cleanly to 0 for pixel-crisp typography
+    const rx = Math.abs(state.curRotX) < 0.03 && state.targetRotX === 0 ? 0 : state.curRotX;
+    const ry = Math.abs(state.curRotY) < 0.03 && state.targetRotY === 0 ? 0 : state.curRotY;
+
     state.deskRig.setAttribute(
       'rotation',
-      `${state.curRotX.toFixed(2)} ${state.curRotY.toFixed(2)} 0`
+      `${rx.toFixed(2)} ${ry.toFixed(2)} 0`
     );
     state.keyLight.setAttribute(
       'position',
       `${state.curLightX.toFixed(1)} ${state.curLightY.toFixed(1)} 280`
     );
-
-    // Subtle non-distracting ambient drift on negative-Z depth accents
-    state.accentAngle = (state.accentAngle + 0.14) % 360;
-    state.torus.setAttribute('rotation', `18 ${(state.accentAngle * 0.6).toFixed(2)} ${(state.accentAngle * 0.25).toFixed(2)}`);
-    state.box.setAttribute('rotation', `${(22 + Math.sin(state.accentAngle * 0.02) * 8).toFixed(2)} ${(state.accentAngle * 0.8).toFixed(2)} 14`);
 
     return true;
   });
@@ -596,43 +596,11 @@ export function initHeroScene(opts = {}) {
     rotation: '0 0 0',
   });
 
-  // Negative-Z WebGL matte/satin accents (NO duplicate metric chips)
-  const torus = createLumeEl('lume-torus', {
-    'align-point': '0.5 0.5 0.5',
-    'mount-point': '0.5 0.5 0.5',
-    position: '-115 -105 -125',
-    rotation: '18 24 0',
-    size: '216 216 24',
-    'tube-thickness': '0.045',
-    color: initialPalette.heroTorusColor,
-    'material-opacity': initialPalette.heroTorusOpacity.toFixed(3),
-    roughness: initialPalette.heroTorusRoughness.toFixed(2),
-    metalness: initialPalette.heroTorusMetalness.toFixed(2),
-    'cast-shadow': 'false',
-    'receive-shadow': 'false',
-    'aria-hidden': 'true',
-  });
-
-  const box = createLumeEl('lume-box', {
-    'align-point': '0.5 0.5 0.5',
-    'mount-point': '0.5 0.5 0.5',
-    position: '138 22 -168',
-    rotation: '22 -30 14',
-    size: '60 60 60',
-    color: initialPalette.heroBoxColor,
-    'material-opacity': initialPalette.heroBoxOpacity.toFixed(3),
-    roughness: initialPalette.heroBoxRoughness.toFixed(2),
-    metalness: initialPalette.heroBoxMetalness.toFixed(2),
-    'cast-shadow': 'false',
-    'receive-shadow': 'false',
-    'aria-hidden': 'true',
-  });
-
   const portraitNode = createLumeEl('lume-element3d', {
     class: 'hero-portrait-mount',
     'align-point': '0.5 0.5 0.5',
     'mount-point': '0.5 0.5 0.5',
-    position: '0 -36 16',
+    position: '0 -48 -24',
     size: '300 300 0',
   });
 
@@ -640,8 +608,8 @@ export function initHeroScene(opts = {}) {
     class: 'hero-code-mount',
     'align-point': '0.5 0.5 0.5',
     'mount-point': '0.5 0.5 0.5',
-    position: '12 138 56',
-    size: '390 170 0',
+    position: '0 132 0',
+    size: '384 176 0',
   });
 
   // Re-parent existing loaded DOM nodes (zero <img> clone or re-fetch)
@@ -650,7 +618,7 @@ export function initHeroScene(opts = {}) {
   portraitNode.appendChild(portraitEl);
   codeNode.appendChild(codeCardEl);
 
-  deskRig.append(torus, box, portraitNode, codeNode);
+  deskRig.append(portraitNode, codeNode);
   scene.append(ambientLight, keyLight, rimLight, deskRig);
   container.classList.add('is-lume-mounted');
   container.appendChild(scene);
@@ -665,8 +633,6 @@ export function initHeroScene(opts = {}) {
     keyLight,
     rimLight,
     deskRig,
-    torus,
-    box,
     portraitNode,
     codeNode,
     savedPortrait,
@@ -690,7 +656,6 @@ export function initHeroScene(opts = {}) {
     curLightY: -90,
     targetLightX: 120,
     targetLightY: -90,
-    accentAngle: 0,
   };
 
   heroState = state;
@@ -858,8 +823,9 @@ function applyCarouselLayout(state) {
   if (!state || state.disposed) return;
   const stageW = state.container.clientWidth || 720;
   const stageH = state.container.clientHeight || 460;
-  const cardW = Math.round(clamp(stageW * 0.68, 260, 390));
-  const cardH = Math.round(clamp(stageH - 64, 340, 392));
+  // Even pixel dimensions prevent 0.5px subpixel blur when mount-point="0.5 0.5 0.5"
+  const cardW = toEven(clamp(stageW * 0.68, 260, 390));
+  const cardH = toEven(clamp(stageH - 64, 340, 392));
   const count = state.projects.length;
 
   state.cardWidth = cardW;
@@ -886,7 +852,8 @@ function applyCarouselLayout(state) {
     const item = state.items[0];
     if (item) {
       item.node.setAttribute('size', `${cardW} ${cardH} 0`);
-      item.node.setAttribute('position', '0 0 90');
+      // Exact z=0 prevents CSS3D bitmap upscaling blur
+      item.node.setAttribute('position', '0 0 0');
       item.node.setAttribute('rotation', '0 0 0');
     }
     return;
@@ -895,17 +862,18 @@ function applyCarouselLayout(state) {
   if (count === 2) {
     const dualRadius = Math.round(clamp(cardW * 0.88, 250, 340));
     state.radius = dualRadius;
-    state.coreGroup.setAttribute('position', '0 0 -150');
+    state.coreGroup.setAttribute('position', '0 0 -180');
     const angles = [-30, 30];
     state.items.forEach((item, i) => {
       const deg = angles[i];
       const rad = (deg * Math.PI) / 180;
       const x = Math.sin(rad) * dualRadius;
-      const z = Math.cos(rad) * dualRadius - dualRadius * 0.78;
+      const z = Math.cos(rad) * dualRadius;
       item.node.setAttribute('size', `${cardW} ${cardH} 0`);
       item.node.setAttribute('position', `${x.toFixed(1)} 0 ${z.toFixed(1)}`);
       item.node.setAttribute('rotation', `0 ${deg} 0`);
     });
+    state.ring.setAttribute('position', `0 0 ${-dualRadius}`);
     return;
   }
 
@@ -913,7 +881,7 @@ function applyCarouselLayout(state) {
   const minRing = (cardW + 44) / (2 * Math.sin(Math.PI / count));
   const radius = Math.round(clamp(Math.max(cardW * 0.9, minRing), 260, 470));
   state.radius = radius;
-  state.coreGroup.setAttribute('position', `0 0 ${Math.round(-radius * 0.25)}`);
+  state.coreGroup.setAttribute('position', `0 0 ${Math.round(-radius * 0.45)}`);
 
   const stepDeg = 360 / count;
   state.items.forEach((item, i) => {
@@ -926,8 +894,8 @@ function applyCarouselLayout(state) {
     item.node.setAttribute('rotation', `0 ${deg.toFixed(2)} 0`);
   });
 
-  // Shift ring center back so front monolith stays crisp near z ≈ 40
-  state.ring.setAttribute('position', `0 0 ${Math.round(-radius + 44)}`);
+  // Shift ring center to exact -radius so the active front monolith sits at exact z=0 (1:1 pixel crisp)
+  state.ring.setAttribute('position', `0 0 ${-radius}`);
 }
 
 function syncMonolithStates(state) {
@@ -977,8 +945,8 @@ function applyRingRotation(state) {
     return;
   }
   if (count === 2) {
-    // Keep front-angled dual arc centered smoothly around active card
-    state.ring.setAttribute('position', '0 0 20');
+    // Keep active card at exact z=0 (ring at -dualRadius) for zero upscaling blur
+    state.ring.setAttribute('position', `0 0 ${-state.radius}`);
     state.ring.setAttribute('rotation', `0 ${state.currentAngle.toFixed(2)} 0`);
     return;
   }
