@@ -1,0 +1,23 @@
+{
+  "name": "himanshur-debug-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Personal portfolio for Himanshu Rattan with progressive-enhancement LUME 3D scenes",
+  "scripts": {
+    "build": "vite build",
+    "verify": "node scripts/verify-portfolio.mjs"
+  },
+  "dependencies": {
+    "lume": "0.3.0-alpha.46"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "overrides": {
+    "classy-solid": "0.4.3"
+  }
+}
