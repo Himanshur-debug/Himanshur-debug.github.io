@@ -169,7 +169,7 @@
             <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" id="hero-linkedin-btn">
               <span>LinkedIn</span>
             </a>
-            <a href="mailto:himanshu.rattan01@gmail.com" class="btn btn-ghost" id="hero-email-btn">
+            <a href="mailto:himanshu.rattan01@gmail.com" class="btn btn-ghost" id="hero-email-btn" data-email-trigger="true">
               <span>Email Me</span>
             </a>
           </div>
@@ -497,7 +497,7 @@
           </div>
 
           <div class="contact-actions">
-            <a href="mailto:himanshu.rattan01@gmail.com" class="btn btn-primary" id="contact-email-btn">
+            <a href="mailto:himanshu.rattan01@gmail.com" class="btn btn-primary" id="contact-email-btn" data-email-trigger="true">
               <span>himanshu.rattan01@gmail.com</span>
             </a>
             <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" id="contact-linkedin-btn">
@@ -522,7 +522,7 @@
         <a href="#top">Back to top</a>
         <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
         <a href="https://github.com/Himanshur-debug" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="mailto:himanshu.rattan01@gmail.com">Email</a>
+        <a href="mailto:himanshu.rattan01@gmail.com" data-email-trigger="true">Email</a>
       </div>
     </div>
   </footer>
@@ -556,6 +556,42 @@
           </svg>
         </a>
         <button type="button" class="btn btn-secondary" id="modal-dismiss-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Email Compose Modal (works reliably even without a configured desktop mailto handler) -->
+  <div class="modal-backdrop" id="email-modal" hidden role="dialog" aria-modal="true" aria-labelledby="email-modal-title">
+    <div class="modal-dialog modal-dialog-compact" tabindex="-1">
+      <div class="modal-header">
+        <div>
+          <p class="modal-category">Direct Contact</p>
+          <h3 class="modal-title" id="email-modal-title">Send an Email</h3>
+        </div>
+        <button type="button" class="modal-close" id="email-modal-close" aria-label="Close email options">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Choose your preferred email client or copy my address directly:</p>
+        <div class="email-address-box">
+          <code class="email-address-text">himanshu.rattan01@gmail.com</code>
+          <button type="button" class="btn btn-sm btn-secondary" id="email-modal-copy-btn">Copy</button>
+        </div>
+        <p class="email-modal-feedback" id="email-modal-feedback" role="status" aria-live="polite"></p>
+        <div class="email-provider-grid">
+          <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=himanshu.rattan01@gmail.com&amp;su=Hello%20Himanshu" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="email-gmail-btn">
+            <span>Compose in Gmail ↗</span>
+          </a>
+          <a href="https://outlook.live.com/mail/0/deeplink/compose?to=himanshu.rattan01@gmail.com&amp;subject=Hello%20Himanshu" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" id="email-outlook-btn">
+            <span>Compose in Outlook ↗</span>
+          </a>
+          <a href="mailto:himanshu.rattan01@gmail.com?subject=Hello%20Himanshu" class="btn btn-ghost" id="email-default-btn">
+            <span>Open Default Mail App</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>
