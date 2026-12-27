@@ -1107,24 +1107,42 @@ button {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   box-shadow: var(--shadow-sm);
-  transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out), border-color 280ms var(--ease-out), box-shadow 280ms var(--ease-out);
+  transition: border-color 280ms var(--ease-out), box-shadow 280ms var(--ease-out);
   pointer-events: none;
+}
+
+.carousel-monolith::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--bg-alt);
+  opacity: var(--monolith-scrim, 0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.carousel-monolith-node.is-flank-node,
+.carousel-monolith-node.is-outer-node {
+  cursor: pointer;
 }
 
 [data-theme="dark"] .carousel-monolith {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 48%),
-    rgba(18, 29, 38, 0.94);
+    #121d26;
 }
 
 [data-theme="light"] .carousel-monolith {
   background:
     linear-gradient(135deg, rgba(15, 23, 42, 0.04) 0%, rgba(15, 23, 42, 0) 48%),
-    rgba(255, 255, 255, 0.96);
+    #ffffff;
 }
 
 .carousel-monolith.is-active {
   opacity: 1;
+  --monolith-scrim: 0;
+  transform: scale(1);
   border-top: 2px solid var(--accent);
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
@@ -1133,13 +1151,22 @@ button {
 }
 
 .carousel-monolith.is-flank {
-  opacity: 0.72;
-  transform: scale(0.92);
+  opacity: 1;
+  --monolith-scrim: 0.26;
+  transform: scale(0.88);
+}
+
+.carousel-monolith.is-outer {
+  opacity: 1;
+  --monolith-scrim: 0.5;
+  transform: scale(0.76);
 }
 
 .carousel-monolith.is-rear {
-  opacity: 0.14;
-  transform: scale(0.84);
+  opacity: 0;
+  --monolith-scrim: 0.62;
+  visibility: hidden;
+  transform: scale(0.66);
 }
 
 .carousel-monolith :focus-visible {
