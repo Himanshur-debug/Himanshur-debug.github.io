@@ -1,6 +1,6 @@
 /**
  * LUME 3D Spatial Portfolio Scenes
- * - Hero: Spatial Glass Desk (re-parented portrait + EngineerProfile.cs + negative-Z accents)
+ * - Hero: Spatial Portrait Stage (re-parented circular portrait + cursor-tracked lighting)
  * - Projects: 3D Orbital Project Carousel (No Auto-Orbit, high-contrast monoliths, WCAG AA)
  *
  * Security & Standards:
@@ -56,14 +56,6 @@ const THEME_PALETTES = Object.freeze({
     keyIntensity: 680,
     rimColor: '#38bdf8',
     rimIntensity: 380,
-    heroTorusColor: '#0d9488',
-    heroTorusOpacity: 0.42,
-    heroTorusRoughness: 0.65,
-    heroTorusMetalness: 0.22,
-    heroBoxColor: '#38bdf8',
-    heroBoxOpacity: 0.34,
-    heroBoxRoughness: 0.72,
-    heroBoxMetalness: 0.18,
   },
   light: {
     ambientColor: '#e0f2fe',
@@ -72,14 +64,6 @@ const THEME_PALETTES = Object.freeze({
     keyIntensity: 480,
     rimColor: '#0284c7',
     rimIntensity: 260,
-    heroTorusColor: '#0f766e',
-    heroTorusOpacity: 0.26,
-    heroTorusRoughness: 0.72,
-    heroTorusMetalness: 0.15,
-    heroBoxColor: '#0369a1',
-    heroBoxOpacity: 0.22,
-    heroBoxRoughness: 0.75,
-    heroBoxMetalness: 0.12,
   },
 });
 
@@ -367,14 +351,6 @@ function interpolatePalette(from, to, t) {
     keyIntensity: lerpNumber(from.keyIntensity, to.keyIntensity, t),
     rimColor: lerpHex(from.rimColor, to.rimColor, t),
     rimIntensity: lerpNumber(from.rimIntensity, to.rimIntensity, t),
-    heroTorusColor: lerpHex(from.heroTorusColor, to.heroTorusColor, t),
-    heroTorusOpacity: lerpNumber(from.heroTorusOpacity, to.heroTorusOpacity, t),
-    heroTorusRoughness: lerpNumber(from.heroTorusRoughness, to.heroTorusRoughness, t),
-    heroTorusMetalness: lerpNumber(from.heroTorusMetalness, to.heroTorusMetalness, t),
-    heroBoxColor: lerpHex(from.heroBoxColor, to.heroBoxColor, t),
-    heroBoxOpacity: lerpNumber(from.heroBoxOpacity, to.heroBoxOpacity, t),
-    heroBoxRoughness: lerpNumber(from.heroBoxRoughness, to.heroBoxRoughness, t),
-    heroBoxMetalness: lerpNumber(from.heroBoxMetalness, to.heroBoxMetalness, t),
   };
 }
 
@@ -399,7 +375,7 @@ let heroState = null;
 let carouselState = null;
 
 /* --------------------------------------------------------------------------
- * Scene 1: Hero — Spatial Glass Desk
+ * Scene 1: Hero — Spatial Portrait Stage
  * ------------------------------------------------------------------------ */
 
 function applyHeroPalette(state, p) {
@@ -416,16 +392,10 @@ function toEven(val) {
 function updateHeroLayout(state) {
   if (!state || state.disposed) return;
   const width = state.container.clientWidth || 420;
-  // Leave comfortable horizontal breathing room so ±5° 3D tilt never clips card edges
-  const maxCardW = Math.max(280, width - 20);
-  const portraitSize = toEven(clamp(width * 0.70, 240, 312));
-  const codeWidth = toEven(clamp(Math.min(maxCardW, 408), 280, 408));
-  const codeHeight = 176;
+  const portraitSize = toEven(clamp(width * 0.78, 260, 316));
 
   state.portraitNode.setAttribute('size', `${portraitSize} ${portraitSize} 0`);
-  state.portraitNode.setAttribute('position', `0 -48 -24`);
-  state.codeNode.setAttribute('size', `${codeWidth} ${codeHeight} 0`);
-  state.codeNode.setAttribute('position', `0 132 0`);
+  state.portraitNode.setAttribute('position', '0 0 0');
 }
 
 function stopHeroMotor(state) {
@@ -493,9 +463,8 @@ export function initHeroScene(opts = {}) {
 
   const originParent = restoreParent || container.querySelector('.portrait-stage');
   const portraitEl = container.querySelector('.portrait-frame') || originParent?.querySelector('.portrait-frame');
-  const codeCardEl = container.querySelector('.code-card') || originParent?.querySelector('.code-card');
 
-  if (!originParent || !portraitEl || !codeCardEl) {
+  if (!originParent || !portraitEl) {
     return { ok: false, reason: 'invalid-container' };
   }
 
@@ -508,15 +477,6 @@ export function initHeroScene(opts = {}) {
     parent: portraitEl.parentNode,
     nextSibling: portraitEl.nextSibling,
     margin: portraitEl.style.margin,
-  };
-  const savedCodeCard = {
-    el: codeCardEl,
-    parent: codeCardEl.parentNode,
-    nextSibling: codeCardEl.nextSibling,
-    margin: codeCardEl.style.margin,
-    marginTop: codeCardEl.style.marginTop,
-    marginLeft: codeCardEl.style.marginLeft,
-    marginRight: codeCardEl.style.marginRight,
   };
 
   const scene = createLumeEl('lume-scene', {
@@ -563,25 +523,15 @@ export function initHeroScene(opts = {}) {
     class: 'hero-portrait-mount',
     'align-point': '0.5 0.5 0.5',
     'mount-point': '0.5 0.5 0.5',
-    position: '0 -48 -24',
+    position: '0 0 0',
     size: '300 300 0',
   });
 
-  const codeNode = createLumeEl('lume-element3d', {
-    class: 'hero-code-mount',
-    'align-point': '0.5 0.5 0.5',
-    'mount-point': '0.5 0.5 0.5',
-    position: '0 132 0',
-    size: '384 176 0',
-  });
-
-  // Re-parent existing loaded DOM nodes (zero <img> clone or re-fetch)
+  // Re-parent existing loaded DOM node (zero <img> clone or re-fetch)
   portraitEl.style.margin = '0';
-  codeCardEl.style.margin = '0';
   portraitNode.appendChild(portraitEl);
-  codeNode.appendChild(codeCardEl);
 
-  deskRig.append(portraitNode, codeNode);
+  deskRig.append(portraitNode);
   scene.append(ambientLight, keyLight, rimLight, deskRig);
   container.classList.add('is-lume-mounted');
   container.appendChild(scene);
@@ -597,9 +547,7 @@ export function initHeroScene(opts = {}) {
     rimLight,
     deskRig,
     portraitNode,
-    codeNode,
     savedPortrait,
-    savedCodeCard,
     palette: initialPalette,
     themeRaf: 0,
     rendererRaf: 0,
@@ -640,7 +588,7 @@ export function initHeroScene(opts = {}) {
     if (!rect.width || !rect.height) return;
     const nx = clamp((event.clientX - rect.left) / rect.width, 0, 1) * 2 - 1;
     const ny = clamp((event.clientY - rect.top) / rect.height, 0, 1) * 2 - 1;
-    // Clamp tilt to ±5.5° max so EngineerProfile.cs remains crisp
+    // Clamp tilt to ±5.5° max so portrait remains crisp
     state.targetRotY = nx * HERO_TILT_MAX_DEG;
     state.targetRotX = -ny * HERO_TILT_MAX_DEG;
     state.targetLightX = nx * 240;
@@ -708,15 +656,8 @@ export function destroyHero() {
   if (state.rendererRaf) cancelAnimationFrame(state.rendererRaf);
   if (state.canvasRaf) cancelAnimationFrame(state.canvasRaf);
 
-  // Step 4: restore original DOM nodes, exact order & margins and remove <lume-scene>
-  const { savedPortrait, savedCodeCard, originParent, container, scene } = state;
-  if (savedCodeCard?.el) {
-    savedCodeCard.el.style.margin = savedCodeCard.margin || '';
-    savedCodeCard.el.style.marginTop = savedCodeCard.marginTop || '';
-    savedCodeCard.el.style.marginLeft = savedCodeCard.marginLeft || '';
-    savedCodeCard.el.style.marginRight = savedCodeCard.marginRight || '';
-    restoreDomNode(savedCodeCard, originParent);
-  }
+  // Step 4: restore original DOM node, exact order & margins and remove <lume-scene>
+  const { savedPortrait, originParent, container, scene } = state;
   if (savedPortrait?.el) {
     savedPortrait.el.style.margin = savedPortrait.margin || '';
     restoreDomNode(savedPortrait, originParent);

@@ -8,7 +8,7 @@
   const GH_BACKOFF_KEY = 'himanshu-gh-backoff-until';
   const VIEW_MODE_KEY = 'himanshu-projects-view';
   const THEME_KEY = 'himanshu-theme';
-  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=7';
+  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=8';
   const GH_CACHE_TTL_MS = 15 * 60 * 1000;
   const GH_FETCH_TIMEOUT_MS = 7000;
   const GH_BACKOFF_MIN_MS = 60 * 1000;
@@ -616,78 +616,6 @@
       closeMobileDrawer(false);
     }
   });
-
-  /* ------------------------------------------------------------------------
-   * Role Typer Animation (Zero-CLS ghost sizer, live reduced-motion & tab pause)
-   * ---------------------------------------------------------------------- */
-  const typedEl = document.getElementById('typed-role');
-  const sizerEl = document.getElementById('role-sizer');
-  const roles = [
-    '.NET Core & Microservices Developer',
-    'C++17 Systems, Qt & TLS Networking',
-    'Full-Stack · Spring, React & Flutter',
-    'AWS Certified Cloud Practitioner'
-  ];
-
-  if (sizerEl?.parentElement) {
-    const track = sizerEl.parentElement;
-    sizerEl.textContent = `${roles[0]}\u00A0`;
-    roles.slice(1).forEach((role) => {
-      const ghost = document.createElement('span');
-      ghost.className = 'role-sizer';
-      ghost.textContent = `${role}\u00A0`;
-      track.insertBefore(ghost, sizerEl.nextSibling);
-    });
-  }
-
-  let typerTimer = null;
-  let roleIdx = 0;
-  let charIdx = roles[0].length;
-  let deleting = true;
-
-  function stopTyper(resetToFirst = false) {
-    if (typerTimer !== null) {
-      clearTimeout(typerTimer);
-      typerTimer = null;
-    }
-    if (resetToFirst && typedEl) {
-      roleIdx = 0;
-      charIdx = roles[0].length;
-      deleting = true;
-      typedEl.textContent = roles[0];
-    }
-  }
-
-  function scheduleTyper(delay) {
-    if (reducedMotionQuery.matches || document.hidden || !typedEl) return;
-    typerTimer = window.setTimeout(() => {
-      const current = roles[roleIdx];
-      if (!deleting) {
-        charIdx++;
-        typedEl.textContent = current.slice(0, charIdx);
-        if (charIdx === current.length) {
-          deleting = true;
-          scheduleTyper(2200);
-          return;
-        }
-        scheduleTyper(50);
-      } else {
-        charIdx--;
-        typedEl.textContent = current.slice(0, charIdx);
-        if (charIdx === 0) {
-          deleting = false;
-          roleIdx = (roleIdx + 1) % roles.length;
-          scheduleTyper(320);
-          return;
-        }
-        scheduleTyper(26);
-      }
-    }, delay);
-  }
-
-  if (typedEl && !reducedMotionQuery.matches) {
-    scheduleTyper(2400);
-  }
 
   /* ------------------------------------------------------------------------
    * DOM References for Hero 3D Stage, Projects Toolbar, Carousel & Modal
@@ -1534,7 +1462,6 @@
   reducedMotionQuery.addEventListener?.('change', (e) => {
     if (e.matches) {
       root.setAttribute('data-reduced-motion', 'true');
-      stopTyper(true);
       state.heroMountGen += 1;
       state.carouselMountGen += 1;
       state.viewMode = 'grid';
@@ -1543,7 +1470,6 @@
       syncProjectsViewUI();
     } else {
       root.removeAttribute('data-reduced-motion');
-      scheduleTyper(1200);
       if (state.webglOk && !state.contextLost && !state.lumeLoadFailed) {
         state.viewMode = state.savedViewPref ?? (desktopMq.matches ? '3d' : 'grid');
       }
@@ -1554,11 +1480,6 @@
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      stopTyper(false);
-    } else if (!reducedMotionQuery.matches) {
-      scheduleTyper(600);
-    }
     syncSceneRunState();
   });
 
