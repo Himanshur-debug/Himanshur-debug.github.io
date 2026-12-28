@@ -8,7 +8,7 @@
   const GH_BACKOFF_KEY = 'himanshu-gh-backoff-until';
   const VIEW_MODE_KEY = 'himanshu-projects-view';
   const THEME_KEY = 'himanshu-theme';
-  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=9';
+  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=10';
   const GH_CACHE_TTL_MS = 15 * 60 * 1000;
   const GH_FETCH_TIMEOUT_MS = 7000;
   const GH_BACKOFF_MIN_MS = 60 * 1000;
@@ -1722,6 +1722,170 @@
     }
     if (e.key === 'Tab') {
       const focusable = getFocusableInEmailModal();
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+   * Experience Detail Modal (mirrors Project Detail Modal accessibility)
+   * ---------------------------------------------------------------------- */
+  const EXPERIENCES = {
+    'jackson-hewitt': {
+      company: 'Jackson Hewitt',
+      role: 'Associate Software Developer I',
+      period: 'Sep 2025 – Present · Remote/Pune',
+      metrics: [
+        { value: '98%', label: 'API latency drop' },
+        { value: '75k+', label: 'PDFs processed' },
+        { value: '30+', label: 'Web APIs shipped' }
+      ],
+      highlights: [
+        'Shipped 30+ Web APIs across in-house microservices and monolithic .NET applications.',
+        'Achieved a 98% reduction in API latency (from 6s down to ~100ms) through database indexing and Apache JMeter performance tuning.',
+        'Engineered a multi-threaded application processing 75k+ PDF records concurrently, eliminating manual data overhead.',
+        'Developed and deployed internal AI agents to automate organizational workflows and decommissioned a legacy vendor for 5% organizational savings.',
+        'Built RESTful APIs for a high-concurrency text scheduling system, authored automation tests, and facilitated Agile ceremonies across distributed teams.'
+      ],
+      tags: ['.NET', 'C++17', 'AWS', 'Distributed Systems']
+    },
+    incedo: {
+      company: 'Incedo Inc.',
+      role: 'Software Engineer',
+      period: 'Jan 2024 – Sep 2024 · Pune, MH',
+      metrics: [
+        { value: '1,000+', label: 'Concurrent clients' },
+        { value: '30%', label: 'Faster response' },
+        { value: '2×', label: 'MySQL speed' }
+      ],
+      highlights: [
+        'Spearheaded end-to-end development of a scalable Network Monitoring tool handling 1,000+ concurrent clients.',
+        'Improved response time by 30% through low-level C++ / Linux network optimization.',
+        'Optimized Linux system resource handling by 20% and fine-tuned MySQL queries for 2× faster data retrieval.',
+        'Authored architecture blueprints and technical design specifications guiding team delivery.'
+      ],
+      tags: ['.NET', 'C++', 'SQL Server', 'APIs']
+    }
+  };
+
+  const expModal = document.getElementById('experience-modal');
+  const expModalDialog = expModal?.querySelector('.modal-dialog');
+  const expModalPeriod = document.getElementById('exp-modal-period');
+  const expModalTitle = document.getElementById('exp-modal-title');
+  const expModalRole = document.getElementById('exp-modal-role');
+  const expModalMetrics = document.getElementById('exp-modal-metrics');
+  const expModalHighlights = document.getElementById('exp-modal-highlights');
+  const expModalTags = document.getElementById('exp-modal-tags');
+  const expModalCloseBtn = document.getElementById('exp-modal-close');
+  const expModalDismissBtn = document.getElementById('exp-modal-dismiss-btn');
+  let lastExpTrigger = null;
+
+  function getFocusableInExpModal() {
+    if (!expModalDialog) return [];
+    return Array.from(
+      expModalDialog.querySelectorAll(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+
+  function openExperienceModal(expId, triggerEl) {
+    const exp = Object.prototype.hasOwnProperty.call(EXPERIENCES, expId) ? EXPERIENCES[expId] : null;
+    if (!exp || !expModal) return;
+
+    lastExpTrigger = triggerEl || null;
+    state.modalOpen = true;
+    syncSceneRunState();
+
+    if (expModalPeriod) expModalPeriod.textContent = exp.period;
+    if (expModalTitle) expModalTitle.textContent = exp.company;
+    if (expModalRole) expModalRole.textContent = exp.role;
+
+    if (expModalMetrics) {
+      const mFrag = document.createDocumentFragment();
+      exp.metrics.forEach((m) => {
+        const chip = document.createElement('div');
+        chip.className = 'exp-modal-metric-chip';
+        const val = document.createElement('strong');
+        val.textContent = m.value;
+        const lbl = document.createElement('span');
+        lbl.textContent = m.label;
+        chip.append(val, lbl);
+        mFrag.appendChild(chip);
+      });
+      expModalMetrics.replaceChildren(mFrag);
+    }
+
+    if (expModalHighlights) {
+      const hFrag = document.createDocumentFragment();
+      exp.highlights.forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        hFrag.appendChild(li);
+      });
+      expModalHighlights.replaceChildren(hFrag);
+    }
+
+    if (expModalTags) {
+      const tFrag = document.createDocumentFragment();
+      exp.tags.forEach((tag) => {
+        const span = document.createElement('span');
+        span.className = 'project-tag';
+        span.textContent = tag;
+        tFrag.appendChild(span);
+      });
+      expModalTags.replaceChildren(tFrag);
+    }
+
+    setBackgroundInert(true);
+    expModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    expModalCloseBtn?.focus();
+  }
+
+  function closeExperienceModal() {
+    if (!expModal || expModal.hidden) return;
+    expModal.hidden = true;
+    document.body.style.overflow = '';
+    setBackgroundInert(false);
+    state.modalOpen = false;
+    syncSceneRunState();
+
+    if (lastExpTrigger && lastExpTrigger.isConnected) {
+      lastExpTrigger.focus();
+    }
+    lastExpTrigger = null;
+  }
+
+  document.querySelectorAll('[data-open-exp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openExperienceModal(btn.dataset.openExp, btn);
+    });
+  });
+
+  expModalCloseBtn?.addEventListener('click', closeExperienceModal);
+  expModalDismissBtn?.addEventListener('click', closeExperienceModal);
+  expModal?.addEventListener('click', (e) => {
+    if (e.target === expModal) closeExperienceModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!expModal || expModal.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeExperienceModal();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusable = getFocusableInExpModal();
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
