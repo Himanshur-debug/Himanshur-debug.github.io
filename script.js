@@ -8,7 +8,7 @@
   const GH_BACKOFF_KEY = 'himanshu-gh-backoff-until';
   const VIEW_MODE_KEY = 'himanshu-projects-view';
   const THEME_KEY = 'himanshu-theme';
-  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=8';
+  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=9';
   const GH_CACHE_TTL_MS = 15 * 60 * 1000;
   const GH_FETCH_TIMEOUT_MS = 7000;
   const GH_BACKOFF_MIN_MS = 60 * 1000;
@@ -399,43 +399,6 @@
     }
   ];
 
-  /* Fallback GitHub snapshot (renders instantly and if API rate-limits) */
-  const FALLBACK_GITHUB = {
-    public_repos: 15,
-    followers: 5,
-    following: 16,
-    repos: [
-      {
-        name: 'Travel_planner_init',
-        description: 'TravelGO 2.0 — Cross-platform Flutter (Android & iOS) travel planner with Riverpod, Material 3 & OWASP MASVS security',
-        language: 'Dart',
-        html_url: 'https://github.com/Himanshur-debug/Travel_planner_init',
-        pushed_at: '2026-12-22T21:45:47Z'
-      },
-      {
-        name: 'Monitoring-System',
-        description: 'Async TLS WebSocket (wss://) C++ / Qt5-Qt6 system monitoring suite with Boost.Beast, OpenSSL, QtCharts & MySQL',
-        language: 'C++',
-        html_url: 'https://github.com/Himanshur-debug/Monitoring-System',
-        pushed_at: '2026-12-22T07:31:38Z'
-      },
-      {
-        name: 'ChatCLI-SP-',
-        description: 'Hardened C++17 event-driven poll() LAN chat with HMAC-SHA256 room auth, DoS defenses & zero-dependency Terminal UI',
-        language: 'C++',
-        html_url: 'https://github.com/Himanshur-debug/ChatCLI-SP-',
-        pushed_at: '2026-12-22T06:36:42Z'
-      }
-    ],
-    languages: {
-      'C++': 4,
-      JavaScript: 2,
-      Dart: 1,
-      HTML: 1,
-      Shell: 1
-    }
-  };
-
   const FALLBACK_TELEMETRY = buildTelemetryMap({
     'nexus-events': {
       stars: 0,
@@ -519,10 +482,12 @@
    * Breakpoints, Motion Preference & Unified State
    * ---------------------------------------------------------------------- */
   const root = document.documentElement;
-  const heroDesktopMq = window.matchMedia('(min-width: 961px)');
   const desktopMq = window.matchMedia('(min-width: 721px)');
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const printMq = typeof window.matchMedia === 'function' ? window.matchMedia('print') : { matches: false };
+  const coarsePointerQuery =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)')
+      : { matches: false };
 
   const savedViewPref = readSavedViewMode();
   const initialWebglOk = detectWebGLSupport();
@@ -538,19 +503,16 @@
         ? savedViewPref ?? (desktopMq.matches ? '3d' : 'grid')
         : 'grid',
     telemetryMap: FALLBACK_TELEMETRY,
-    heroMounted: false,
-    heroIntersecting: true,
+    projectsNearViewport: !('IntersectionObserver' in window),
     carouselMounted: false,
     carouselIntersecting: !('IntersectionObserver' in window),
     modalOpen: false,
     activeModalProjectId: null,
     activeIndex: 0,
-    heroMountGen: 0,
     carouselMountGen: 0,
     lumeModule: null,
     lumeModulePromise: null,
     lumeLoadFailed: false,
-    bootScheduled: false,
     noticeRaf: null
   };
 
@@ -618,10 +580,50 @@
   });
 
   /* ------------------------------------------------------------------------
-   * DOM References for Hero 3D Stage, Projects Toolbar, Carousel & Modal
+   * Hero Pure CSS 3D Pointer Tilt (Zero WebGL, CSP-Safe)
    * ---------------------------------------------------------------------- */
-  const heroLumeStage = document.getElementById('hero-lume-stage');
-  const portraitStage = heroLumeStage?.querySelector('.portrait-stage') || null;
+  const portraitStage = document.querySelector('.portrait-stage');
+  const portraitFrame = portraitStage?.querySelector('.portrait-frame') || null;
+  const MAX_PORTRAIT_TILT_DEG = 5.5;
+
+  function resetPortraitTilt() {
+    if (!portraitFrame) return;
+    portraitFrame.style.setProperty('--tilt-x', '0deg');
+    portraitFrame.style.setProperty('--tilt-y', '0deg');
+  }
+
+  if (portraitStage && portraitFrame) {
+    const isPortraitTiltDisabled = (event) =>
+      reducedMotionQuery.matches ||
+      coarsePointerQuery.matches ||
+      (event?.pointerType && event.pointerType === 'touch');
+
+    portraitStage.addEventListener('pointermove', (e) => {
+      if (isPortraitTiltDisabled(e)) {
+        resetPortraitTilt();
+        return;
+      }
+      const rect = portraitStage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+      const tiltX = -ny * MAX_PORTRAIT_TILT_DEG;
+      const tiltY = nx * MAX_PORTRAIT_TILT_DEG;
+      portraitFrame.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
+      portraitFrame.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
+    });
+
+    portraitStage.addEventListener('pointerleave', resetPortraitTilt);
+    portraitStage.addEventListener('pointercancel', resetPortraitTilt);
+    coarsePointerQuery.addEventListener?.('change', (e) => {
+      if (e.matches) resetPortraitTilt();
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+   * DOM References for Projects Toolbar, Carousel & Modal
+   * ---------------------------------------------------------------------- */
+  const projectsSection = document.getElementById('projects');
   const projectsPanel = document.getElementById('projects-panel');
   const projectsGrid = document.getElementById('projects-grid');
   const projectsEmpty = document.getElementById('projects-empty');
@@ -820,15 +822,6 @@
   /* ------------------------------------------------------------------------
    * Derived Lifecycle Coordinator & Lazy LUME Scene Loader
    * ---------------------------------------------------------------------- */
-  const shouldMountHero = () =>
-    state.webglOk &&
-    !state.contextLost &&
-    !state.lumeLoadFailed &&
-    !reducedMotionQuery.matches &&
-    !printMq.matches &&
-    heroDesktopMq.matches &&
-    Boolean(heroLumeStage);
-
   const shouldMountCarousel = () =>
     state.webglOk &&
     !state.contextLost &&
@@ -837,16 +830,6 @@
     state.viewMode === '3d' &&
     state.filteredProjects.length > 0 &&
     Boolean(carouselLumeStage);
-
-  const shouldRunHero = () =>
-    state.heroMounted &&
-    state.heroIntersecting &&
-    !document.hidden &&
-    !state.modalOpen &&
-    !reducedMotionQuery.matches &&
-    !printMq.matches &&
-    heroDesktopMq.matches &&
-    state.webglOk;
 
   const shouldRunCarousel = () =>
     state.carouselMounted &&
@@ -860,7 +843,6 @@
 
   function syncSceneRunState() {
     if (!state.lumeModule) return;
-    state.lumeModule.setHeroPaused(!shouldRunHero());
     state.lumeModule.setCarouselPaused(!shouldRunCarousel());
   }
 
@@ -997,7 +979,6 @@
   function handleWebGLUnavailable(message) {
     state.webglOk = false;
     state.contextLost = true;
-    state.heroMountGen += 1;
     state.carouselMountGen += 1;
     state.viewMode = 'grid';
 
@@ -1010,7 +991,6 @@
         // Ignore teardown errors during fallback
       }
     }
-    state.heroMounted = false;
     state.carouselMounted = false;
     if (carouselStatusEl) carouselStatusEl.textContent = '';
 
@@ -1042,16 +1022,6 @@
     return state.lumeModulePromise;
   }
 
-  function unmountHero() {
-    if (!state.heroMounted) return;
-    state.heroMounted = false;
-    if (state.lumeModule && typeof state.lumeModule.destroyHero === 'function') {
-      state.lumeModule.destroyHero();
-    } else if (state.lumeModule && typeof state.lumeModule.setHeroPaused === 'function') {
-      state.lumeModule.setHeroPaused(true);
-    }
-  }
-
   function unmountCarousel() {
     if (!state.carouselMounted) return;
     state.carouselMounted = false;
@@ -1063,42 +1033,19 @@
   }
 
   async function syncMountState() {
-    const needHero = shouldMountHero();
     const needCarousel = shouldMountCarousel();
 
-    if (!needHero && state.heroMounted) unmountHero();
-    if (!needCarousel && state.carouselMounted) {
-      syncSceneRunState();
-    }
-
-    if (!needHero && !needCarousel) {
+    if (!needCarousel) {
       syncSceneRunState();
       return;
     }
 
-    const heroGen = needHero ? ++state.heroMountGen : state.heroMountGen;
-    const carouselGen = needCarousel ? ++state.carouselMountGen : state.carouselMountGen;
+    const carouselGen = ++state.carouselMountGen;
     const mod = await ensureLumeModule();
     if (!mod) return;
 
-    // Re-evaluate live predicates independently after async dynamic import
-    if (needHero && heroGen === state.heroMountGen && shouldMountHero() && !state.heroMounted && heroLumeStage) {
-      const heroRes = mod.initHeroScene({
-        container: heroLumeStage,
-        restoreParent: portraitStage,
-        theme: getCurrentTheme(),
-        onContextLost: () => handleContextLost('hero')
-      });
-      if (heroRes && heroRes.ok) {
-        state.heroMounted = true;
-      } else {
-        handleWebGLUnavailable(NOTICE_WEBGL_UNAVAILABLE);
-        return;
-      }
-    }
-
+    // Re-evaluate live predicates after async dynamic import
     if (
-      needCarousel &&
       carouselGen === state.carouselMountGen &&
       shouldMountCarousel() &&
       !state.carouselMounted &&
@@ -1127,30 +1074,6 @@
       mod.updateTheme(getCurrentTheme());
     }
     syncSceneRunState();
-  }
-
-  function scheduleLumeBoot() {
-    if (state.bootScheduled || state.lumeModule || state.lumeLoadFailed) return;
-    if (!shouldMountHero() && !shouldMountCarousel()) return;
-    state.bootScheduled = true;
-
-    const triggerIdle = () => {
-      const run = () => {
-        state.bootScheduled = false;
-        syncMountState();
-      };
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(run, { timeout: 1500 });
-      } else {
-        window.setTimeout(run, 150);
-      }
-    };
-
-    if (document.readyState === 'complete') {
-      triggerIdle();
-    } else {
-      window.addEventListener('load', triggerIdle, { once: true });
-    }
   }
 
   function stepSlide(delta) {
@@ -1207,10 +1130,9 @@
         const result = state.lumeModule.updateProjects(state.filteredProjects, state.telemetryMap);
         if (result) syncCarouselControls(result);
         syncSceneRunState();
-      } else if (state.lumeModule) {
-        syncMountState();
       } else {
-        scheduleLumeBoot();
+        state.projectsNearViewport = true;
+        syncMountState();
       }
     } else {
       state.carouselMountGen += 1;
@@ -1240,9 +1162,8 @@
       const result = state.lumeModule.updateProjects(state.filteredProjects, state.telemetryMap);
       if (result) syncCarouselControls(result);
       syncSceneRunState();
-    } else if (shouldMountCarousel()) {
-      if (state.lumeModule) syncMountState();
-      else scheduleLumeBoot();
+    } else if (shouldMountCarousel() && (state.lumeModule || state.projectsNearViewport)) {
+      syncMountState();
     }
   }
 
@@ -1428,17 +1349,6 @@
   /* ------------------------------------------------------------------------
    * Breakpoint, Motion & Visibility Listeners
    * ---------------------------------------------------------------------- */
-  heroDesktopMq.addEventListener?.('change', (e) => {
-    if (!e.matches) {
-      state.heroMountGen += 1;
-      unmountHero();
-      syncSceneRunState();
-    } else if (shouldMountHero()) {
-      if (state.lumeModule) syncMountState();
-      else scheduleLumeBoot();
-    }
-  });
-
   desktopMq.addEventListener?.('change', (e) => {
     if (e.matches) closeMobileDrawer(false);
     if (!e.matches && state.viewMode === 'grid' && state.carouselMounted) {
@@ -1449,8 +1359,9 @@
       state.viewMode = e.matches ? '3d' : 'grid';
       syncProjectsViewUI();
       if (state.viewMode === '3d') {
-        if (state.lumeModule) syncMountState();
-        else scheduleLumeBoot();
+        if (state.lumeModule || state.projectsNearViewport) {
+          syncMountState();
+        }
       } else {
         state.carouselMountGen += 1;
         unmountCarousel();
@@ -1462,10 +1373,9 @@
   reducedMotionQuery.addEventListener?.('change', (e) => {
     if (e.matches) {
       root.setAttribute('data-reduced-motion', 'true');
-      state.heroMountGen += 1;
+      resetPortraitTilt();
       state.carouselMountGen += 1;
       state.viewMode = 'grid';
-      unmountHero();
       unmountCarousel();
       syncProjectsViewUI();
     } else {
@@ -1474,8 +1384,9 @@
         state.viewMode = state.savedViewPref ?? (desktopMq.matches ? '3d' : 'grid');
       }
       syncProjectsViewUI();
-      if (state.lumeModule) syncMountState();
-      else scheduleLumeBoot();
+      if (state.lumeModule || state.projectsNearViewport) {
+        syncMountState();
+      }
     }
   });
 
@@ -1483,37 +1394,11 @@
     syncSceneRunState();
   });
 
-  function handleEnterPrint() {
-    state.heroMountGen += 1;
-    if (state.heroMounted) {
-      unmountHero();
-    }
-    syncSceneRunState();
-  }
-
-  function handleExitPrint() {
-    if (shouldMountHero()) {
-      if (state.lumeModule) syncMountState();
-      else scheduleLumeBoot();
-    } else {
-      syncSceneRunState();
-    }
-  }
-
-  window.addEventListener('beforeprint', handleEnterPrint);
-  window.addEventListener('afterprint', handleExitPrint);
-  printMq.addEventListener?.('change', (e) => {
-    if (e.matches) handleEnterPrint();
-    else handleExitPrint();
-  });
-
   if ('IntersectionObserver' in window) {
     const stageObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.target === heroLumeStage) {
-            state.heroIntersecting = entry.isIntersecting;
-          } else if (entry.target === projectsPanel) {
+          if (entry.target === projectsPanel) {
             state.carouselIntersecting = entry.isIntersecting;
           }
         });
@@ -1521,8 +1406,27 @@
       },
       { threshold: 0.05 }
     );
-    if (heroLumeStage) stageObserver.observe(heroLumeStage);
     if (projectsPanel) stageObserver.observe(projectsPanel);
+
+    const lazyTarget = projectsSection || projectsPanel;
+    if (lazyTarget) {
+      const projectsLazyObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              state.projectsNearViewport = true;
+              projectsLazyObserver.disconnect();
+              if (shouldMountCarousel()) {
+                syncMountState();
+              }
+              break;
+            }
+          }
+        },
+        { rootMargin: '300px 0px' }
+      );
+      projectsLazyObserver.observe(lazyTarget);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -1538,117 +1442,6 @@
   /* ------------------------------------------------------------------------
    * Live GitHub Telemetry (XSS-Safe DOM, v3 Schema Validation, 15-min TTL)
    * ---------------------------------------------------------------------- */
-  function renderGitHubSection(data, statusLabel) {
-    const reposEl = document.getElementById('gh-public-repos');
-    const followersEl = document.getElementById('gh-followers');
-    const followingEl = document.getElementById('gh-following');
-    const topLangsEl = document.getElementById('gh-top-langs');
-    const statusEl = document.getElementById('gh-sync-status');
-    const langBarEl = document.getElementById('gh-lang-bar');
-    const langLegendEl = document.getElementById('gh-lang-legend');
-    const recentReposEl = document.getElementById('gh-recent-repos');
-
-    if (reposEl) reposEl.textContent = String(data.public_repos);
-    if (followersEl) followersEl.textContent = String(data.followers);
-    if (followingEl) followingEl.textContent = String(data.following);
-    if (statusEl) statusEl.textContent = statusLabel;
-
-    const entries = Object.entries(data.languages || {})
-      .filter(([lang, count]) => lang && lang.toLowerCase() !== 'hack' && count > 0)
-      .sort((a, b) => b[1] - a[1]);
-    const total = entries.reduce((sum, [, count]) => sum + count, 0) || 1;
-
-    if (topLangsEl && entries.length) {
-      topLangsEl.textContent = entries
-        .slice(0, 4)
-        .map(([l]) => l)
-        .join(', ');
-    }
-
-    if (langBarEl && langLegendEl) {
-      const barFrag = document.createDocumentFragment();
-      const legFrag = document.createDocumentFragment();
-      const ariaParts = [];
-
-      entries.forEach(([lang, count]) => {
-        const pctNum = (count / total) * 100;
-        const pctText = pctNum.toFixed(1);
-        const pctRound = Math.round(pctNum);
-        const color = getLangColor(lang);
-        ariaParts.push(`${lang} ${pctRound}%`);
-
-        const seg = document.createElement('div');
-        seg.className = 'gh-lang-segment';
-        seg.style.width = `${pctText}%`;
-        seg.style.backgroundColor = color;
-        seg.title = `${lang}: ${pctText}%`;
-        barFrag.appendChild(seg);
-
-        const item = document.createElement('span');
-        item.className = 'gh-legend-item';
-
-        const swatch = document.createElement('span');
-        swatch.className = 'gh-legend-swatch';
-        swatch.style.backgroundColor = color;
-
-        const label = document.createElement('span');
-        label.textContent = `${lang} (${pctRound}%)`;
-
-        item.append(swatch, label);
-        legFrag.appendChild(item);
-      });
-
-      langBarEl.replaceChildren(barFrag);
-      langBarEl.setAttribute(
-        'aria-label',
-        ariaParts.length
-          ? `Repository language distribution: ${ariaParts.join(', ')}`
-          : 'Repository language distribution'
-      );
-      langLegendEl.replaceChildren(legFrag);
-    }
-
-    if (recentReposEl) {
-      const repoFrag = document.createDocumentFragment();
-      (data.repos || []).slice(0, 3).forEach((repo) => {
-        const safeUrl = safeHttpsUrl(repo.html_url, 'github.com');
-        if (!safeUrl) return;
-
-        const tile = document.createElement('a');
-        tile.href = safeUrl;
-        tile.target = '_blank';
-        tile.rel = 'noopener noreferrer';
-        tile.className = 'gh-repo-tile';
-
-        const nameEl = document.createElement('span');
-        nameEl.className = 'gh-repo-name';
-        nameEl.textContent = `${repo.name || 'Repository'} \u2197`;
-
-        const descEl = document.createElement('p');
-        descEl.className = 'gh-repo-desc';
-        descEl.textContent =
-          repo.description && String(repo.description).trim()
-            ? String(repo.description).trim()
-            : 'Public software engineering repository on GitHub.';
-
-        const foot = document.createElement('div');
-        foot.className = 'gh-repo-foot';
-
-        const langSpan = document.createElement('span');
-        langSpan.textContent = repo.language || 'Code';
-
-        const updatedStr = formatTelemetryDate(repo.pushed_at || repo.updated_at);
-        const dateSpan = document.createElement('span');
-        dateSpan.textContent = updatedStr ? `Updated ${updatedStr}` : '';
-
-        foot.append(langSpan, dateSpan);
-        tile.append(nameEl, descEl, foot);
-        repoFrag.appendChild(tile);
-      });
-      recentReposEl.replaceChildren(repoFrag);
-    }
-  }
-
   function applyTelemetryMap(nextMap) {
     state.telemetryMap = nextMap;
     patchGridTelemetry();
@@ -1691,10 +1484,7 @@
   if (cachedGh) {
     state.telemetryMap =
       Object.keys(cachedGh.telemetry).length > 0 ? cachedGh.telemetry : FALLBACK_TELEMETRY;
-    renderGitHubSection(cachedGh.data, 'Synced from GitHub (cached)');
     patchGridTelemetry();
-  } else {
-    renderGitHubSection(FALLBACK_GITHUB, 'Cached GitHub snapshot');
   }
 
   async function syncGitHubLive() {
@@ -1775,11 +1565,11 @@
       const telemetryMap = buildTelemetryMapFromRepos(relevantRepos);
 
       const freshData = {
-        public_repos: toNonNegInt(user.public_repos) ?? FALLBACK_GITHUB.public_repos,
-        followers: toNonNegInt(user.followers) ?? FALLBACK_GITHUB.followers,
-        following: toNonNegInt(user.following) ?? FALLBACK_GITHUB.following,
-        repos: topRecent.length ? topRecent : FALLBACK_GITHUB.repos,
-        languages: Object.keys(languages).length ? languages : FALLBACK_GITHUB.languages
+        public_repos: toNonNegInt(user.public_repos) ?? 0,
+        followers: toNonNegInt(user.followers) ?? 0,
+        following: toNonNegInt(user.following) ?? 0,
+        repos: topRecent,
+        languages
       };
 
       safeStorageRemove(GH_BACKOFF_KEY);
@@ -1792,17 +1582,15 @@
         })
       );
 
-      renderGitHubSection(freshData, 'Synced live from GitHub API');
       applyTelemetryMap(Object.keys(telemetryMap).length ? telemetryMap : FALLBACK_TELEMETRY);
     } catch {
-      // Fallback or cached snapshot already rendered cleanly
+      // Fallback or cached telemetry already applied cleanly
     } finally {
       if (timeoutId !== null) clearTimeout(timeoutId);
     }
   }
 
   syncGitHubLive();
-  scheduleLumeBoot();
 
   /* ------------------------------------------------------------------------
    * Copy Email & Email Compose Modal (works reliably without desktop mailto)

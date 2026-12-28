@@ -548,33 +548,11 @@ button {
   box-shadow: 0 10px 24px rgba(11, 116, 106, 0.28);
 }
 
-/* Hero LUME Spatial Stage & Circular Portrait */
+/* Hero Spatial Stage & Circular Portrait */
 .hero-lume-stage {
   position: relative;
   width: 100%;
   min-width: 0;
-}
-
-.hero-lume-stage lume-scene {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 360px;
-}
-
-.hero-lume-stage.is-lume-mounted .portrait-stage {
-  display: none;
-}
-
-.hero-portrait-mount {
-  width: 100%;
-  height: 100%;
-}
-
-.hero-portrait-mount .portrait-frame {
-  width: 100%;
-  height: 100%;
-  margin: 0;
 }
 
 .portrait-stage {
@@ -585,11 +563,17 @@ button {
 }
 
 .portrait-frame {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
   border-radius: 50%;
   overflow: hidden;
   border: 0;
   background: #0d1014;
   aspect-ratio: 1 / 1;
+  transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 220ms var(--ease-out), box-shadow var(--transition-base);
 }
 
 [data-theme="dark"] .portrait-frame {
@@ -689,10 +673,9 @@ button {
 
 .exp-top {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
@@ -1429,163 +1412,6 @@ button {
 }
 
 /* ==========================================================================
-   GitHub Telemetry Section
-   ========================================================================== */
-.gh-dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.gh-stats-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.gh-stat-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 20px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.gh-stat-label {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-subtle);
-}
-
-.gh-stat-value {
-  font-family: var(--font-display);
-  font-size: 1.9rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--text);
-}
-
-.gh-stat-value-sm {
-  font-size: 1.05rem;
-  line-height: 1.4;
-  padding-top: 6px;
-}
-
-.gh-lang-bar-wrap {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 22px 24px;
-}
-
-.gh-lang-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-
-.gh-lang-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.96rem;
-}
-
-.gh-lang-status {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--accent);
-}
-
-.gh-lang-bar {
-  height: 10px;
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  display: flex;
-  gap: 2px;
-  background: var(--surface-elevated);
-  margin-bottom: 14px;
-}
-
-.gh-lang-segment {
-  height: 100%;
-  transition: width 600ms var(--ease-out);
-}
-
-.gh-lang-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.gh-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.gh-legend-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-
-.gh-recent-repos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.gh-repo-tile {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.gh-repo-tile:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
-}
-
-.gh-repo-name {
-  font-family: var(--font-mono);
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.gh-repo-desc {
-  font-size: 0.86rem;
-  color: var(--text-muted);
-  flex: 1;
-}
-
-.gh-repo-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--text-subtle);
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
-
-/* ==========================================================================
    Contact Panel & Footer
    ========================================================================== */
 .contact-panel {
@@ -1849,6 +1675,7 @@ html.js-ready .reveal.is-visible {
     transition-duration: 0.01ms !important;
   }
   html.js-ready .reveal { opacity: 1; transform: none; }
+  .portrait-frame { transform: none !important; }
   .carousel-hint { display: none !important; }
 }
 
@@ -1919,10 +1746,6 @@ html.js-ready .reveal.is-visible {
     justify-content: center;
   }
 
-  .hero-lume-stage lume-scene {
-    height: 300px;
-  }
-
   .portrait-stage {
     max-width: 248px;
   }
@@ -1936,14 +1759,6 @@ html.js-ready .reveal.is-visible {
   .skills-micro-col + .skills-micro-col {
     border-left: 0;
     border-top: 1px solid var(--border);
-  }
-
-  .gh-stats-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .gh-recent-repos {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .contact-panel {
@@ -2005,10 +1820,6 @@ html.js-ready .reveal.is-visible {
 
   .portrait-stage {
     max-width: 228px;
-  }
-
-  .hero-lume-stage lume-scene {
-    height: 276px;
   }
 
   .eyebrow {
@@ -2147,7 +1958,6 @@ html.js-ready .reveal.is-visible {
   .carousel-region,
   .carousel-controls,
   .carousel-hint,
-  .hero-lume-stage lume-scene,
   .details-btn,
   .contact-actions,
   .modal-backdrop,
@@ -2164,6 +1974,7 @@ html.js-ready .reveal.is-visible {
     border-radius: 50% !important;
     border: 1pt solid #9ca3af !important;
     box-shadow: none !important;
+    transform: none !important;
   }
 
   #projects-grid {
@@ -2189,8 +2000,6 @@ html.js-ready .reveal.is-visible {
   .cred-card,
   .skills-micro-bar,
   .project-card,
-  .gh-stat-card,
-  .gh-repo-tile,
   .contact-panel {
     box-shadow: none;
     break-inside: avoid;
