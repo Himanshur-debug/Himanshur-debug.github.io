@@ -25,12 +25,12 @@
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%2307111A'%3EHR%3C/text%3E%3C/svg%3E" />
 
-  <script src="theme-init.js?v=9"></script>
+  <script src="theme-init.js?v=10"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 
   <script type="application/ld+json">
   {
@@ -179,48 +179,79 @@
 
         <div class="timeline-grid">
           <article class="exp-card reveal">
-            <div class="exp-top">
-              <div>
+            <div class="exp-summary">
+              <div class="exp-heading">
                 <h3 class="exp-company">Jackson Hewitt</h3>
-                <p class="exp-role">Associate Software Developer I</p>
+                <p class="exp-role">Associate Software Developer&nbsp;I</p>
               </div>
               <span class="exp-date">Sep 2025 – Present · Remote/Pune</span>
+              <ul class="exp-tags" aria-label="Core technologies used at Jackson Hewitt">
+                <li class="exp-tag">.NET</li>
+                <li class="exp-tag">C++17</li>
+                <li class="exp-tag">AWS</li>
+                <li class="exp-tag">Distributed Systems</li>
+              </ul>
+              <button type="button" class="exp-details-btn" data-open-exp="jackson-hewitt" aria-haspopup="dialog">
+                <span>View full details</span>
+                <span class="exp-details-arrow" aria-hidden="true">&rarr;</span>
+              </button>
             </div>
-            <ul class="exp-list">
-              <li>Shipped <strong>30+ Web APIs</strong> across in-house microservices and monolithic <code>.NET</code> applications.</li>
-              <li>Achieved a <strong>98% reduction in API latency</strong> (from 6s down to ~100ms) through database indexing and Apache JMeter performance tuning.</li>
-              <li>Engineered a <strong>multi-threaded application</strong> processing <strong>75k+ PDF records concurrently</strong>, eliminating manual data overhead.</li>
-              <li>Developed and deployed <strong>internal AI agents</strong> to automate organizational workflows and decommissioned a legacy vendor for <strong>5% organizational savings</strong>.</li>
-              <li>Built RESTful APIs for a high-concurrency text scheduling system, authored automation tests, and facilitated Agile ceremonies across distributed teams.</li>
-            </ul>
-            <ul class="exp-tags" aria-label="Core technologies used at Jackson Hewitt">
-              <li class="exp-tag">.NET</li>
-              <li class="exp-tag">C++17</li>
-              <li class="exp-tag">AWS</li>
-              <li class="exp-tag">Distributed Systems</li>
-            </ul>
+
+            <div class="exp-metrics" aria-label="Key production metrics at Jackson Hewitt">
+              <div class="exp-metric-tile">
+                <strong class="exp-metric-value">98%</strong>
+                <span class="exp-metric-label">API latency drop</span>
+                <span class="exp-metric-sub">from 6s down to ~100ms</span>
+              </div>
+              <div class="exp-metric-tile">
+                <strong class="exp-metric-value">75k+</strong>
+                <span class="exp-metric-label">PDFs processed</span>
+                <span class="exp-metric-sub">concurrent records</span>
+              </div>
+              <div class="exp-metric-tile">
+                <strong class="exp-metric-value">30+</strong>
+                <span class="exp-metric-label">Web APIs shipped</span>
+                <span class="exp-metric-sub">across microservices</span>
+              </div>
+            </div>
           </article>
 
           <article class="exp-card reveal">
-            <div class="exp-top">
-              <div>
+            <div class="exp-summary">
+              <div class="exp-heading">
                 <h3 class="exp-company">Incedo Inc.</h3>
                 <p class="exp-role">Software Engineer</p>
               </div>
               <span class="exp-date">Jan 2024 – Sep 2024 · Pune, MH</span>
+              <ul class="exp-tags" aria-label="Core technologies used at Incedo Inc.">
+                <li class="exp-tag">.NET</li>
+                <li class="exp-tag">C++</li>
+                <li class="exp-tag">SQL Server</li>
+                <li class="exp-tag">APIs</li>
+              </ul>
+              <button type="button" class="exp-details-btn" data-open-exp="incedo" aria-haspopup="dialog">
+                <span>View full details</span>
+                <span class="exp-details-arrow" aria-hidden="true">&rarr;</span>
+              </button>
             </div>
-            <ul class="exp-list">
-              <li>Spearheaded end-to-end development of a scalable <strong>Network Monitoring tool</strong> handling <strong>1,000+ concurrent clients</strong>.</li>
-              <li>Improved response time by <strong>30%</strong> through low-level C++ / Linux network optimization.</li>
-              <li>Optimized Linux system resource handling by <strong>20%</strong> and fine-tuned MySQL queries for <strong>2× faster data retrieval</strong>.</li>
-              <li>Authored architecture blueprints and technical design specifications guiding team delivery.</li>
-            </ul>
-            <ul class="exp-tags" aria-label="Core technologies used at Incedo Inc.">
-              <li class="exp-tag">.NET</li>
-              <li class="exp-tag">C++</li>
-              <li class="exp-tag">SQL Server</li>
-              <li class="exp-tag">APIs</li>
-            </ul>
+
+            <div class="exp-metrics" aria-label="Key production metrics at Incedo Inc.">
+              <div class="exp-metric-tile">
+                <strong class="exp-metric-value">1,000+</strong>
+                <span class="exp-metric-label">Concurrent clients</span>
+                <span class="exp-metric-sub">network monitoring</span>
+              </div>
+              <div class="exp-metric-tile">
+                <strong class="exp-metric-value">30%</strong>
+                <span class="exp-metric-label">Faster response</span>
+                <span class="exp-metric-sub">network optimization</span>
+              </div>
+              <div class="exp-metric-tile">
+                <strong class="exp-metric-value">2×</strong>
+                <span class="exp-metric-label">MySQL speed</span>
+                <span class="exp-metric-sub">faster data retrieval</span>
+              </div>
+            </div>
           </article>
         </div>
 
@@ -420,6 +451,38 @@
     </div>
   </div>
 
+  <!-- Experience Detail Modal -->
+  <div class="modal-backdrop" id="experience-modal" hidden role="dialog" aria-modal="true" aria-labelledby="exp-modal-title">
+    <div class="modal-dialog" tabindex="-1">
+      <div class="modal-header">
+        <div>
+          <p class="modal-category" id="exp-modal-period"></p>
+          <h3 class="modal-title" id="exp-modal-title"></h3>
+          <p class="exp-modal-role" id="exp-modal-role"></p>
+        </div>
+        <button type="button" class="modal-close" id="exp-modal-close" aria-label="Close experience details">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="exp-modal-metrics" id="exp-modal-metrics"></div>
+        <h4 class="modal-subhead">Key Engineering Impact</h4>
+        <ul class="modal-highlights" id="exp-modal-highlights"></ul>
+        <h4 class="modal-subhead">Technologies</h4>
+        <div class="modal-tags" id="exp-modal-tags"></div>
+      </div>
+      <div class="modal-footer">
+        <a href="Himanshu_Rattan_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="exp-modal-resume-link">
+          <span>View Resume (PDF)</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+        <button type="button" class="btn btn-secondary" id="exp-modal-dismiss-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Email Compose Modal (works reliably even without a configured desktop mailto handler) -->
   <div class="modal-backdrop" id="email-modal" hidden role="dialog" aria-modal="true" aria-labelledby="email-modal-title">
     <div class="modal-dialog modal-dialog-compact" tabindex="-1">
@@ -456,7 +519,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=9" defer></script>
+  <script src="script.js?v=10" defer></script>
 </body>
 
 </html>

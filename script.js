@@ -8,7 +8,7 @@
   const GH_BACKOFF_KEY = 'himanshu-gh-backoff-until';
   const VIEW_MODE_KEY = 'himanshu-projects-view';
   const THEME_KEY = 'himanshu-theme';
-  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=9';
+  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=10';
   const GH_CACHE_TTL_MS = 15 * 60 * 1000;
   const GH_FETCH_TIMEOUT_MS = 7000;
   const GH_BACKOFF_MIN_MS = 60 * 1000;
@@ -508,6 +508,7 @@
     carouselIntersecting: !('IntersectionObserver' in window),
     modalOpen: false,
     activeModalProjectId: null,
+    activeModalExpId: null,
     activeIndex: 0,
     carouselMountGen: 0,
     lumeModule: null,
@@ -1209,23 +1210,88 @@
     });
   }
 
-  function getFocusableInModal() {
-    if (!modalDialog) return [];
+  function getFocusableElements(container) {
+    if (!container) return [];
     return Array.from(
-      modalDialog.querySelectorAll(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      container.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
       )
-    ).filter((el) => !el.hidden && el.offsetParent !== null);
+    ).filter((el) => !el.hidden && !el.closest('[hidden]') && el.offsetParent !== null);
+  }
+
+  function trapFocusInDialog(e, dialog) {
+    if (!dialog) return;
+    const focusables = getFocusableElements(dialog);
+    if (!focusables.length) {
+      e.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (!dialog.contains(active)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+      return;
+    }
+    if (e.shiftKey && (active === first || active === dialog)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function escapeCssIdent(value) {
+    if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+      return CSS.escape(value);
+    }
+    return String(value).replace(/"/g, '\\"');
+  }
+
+  function isRestoreTargetFocusable(el) {
+    return Boolean(el && el.isConnected && !el.closest('[inert]') && !el.closest('[hidden]'));
+  }
+
+  function shouldRestoreModalFocus(options) {
+    return !(options && typeof options === 'object' && options.restoreFocus === false);
+  }
+
+  function isAnyModalOpen() {
+    return Boolean(
+      (modalBackdrop && !modalBackdrop.hidden) ||
+      (emailModal && !emailModal.hidden) ||
+      (expModal && !expModal.hidden)
+    );
+  }
+
+  function syncModalOverlayState() {
+    const anyOpen = isAnyModalOpen();
+    state.modalOpen = anyOpen;
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+    setBackgroundInert(anyOpen);
+    syncSceneRunState();
+  }
+
+  function closeAllModals(options = { restoreFocus: false }) {
+    const opts = { restoreFocus: shouldRestoreModalFocus(options) };
+    closeMobileDrawer(false);
+    if (modalBackdrop && !modalBackdrop.hidden) closeProjectModal(opts);
+    if (emailModal && !emailModal.hidden) closeEmailModal(opts);
+    if (expModal && !expModal.hidden) closeExperienceModal(opts);
   }
 
   function openProjectModal(projectId, triggerEl) {
     const project = PROJECTS.find((p) => p.id === projectId);
     if (!project || !modalBackdrop) return;
 
-    lastFocusedTrigger = triggerEl || null;
+    closeAllModals({ restoreFocus: false });
+
+    lastFocusedTrigger =
+      triggerEl || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     state.activeModalProjectId = projectId;
-    state.modalOpen = true;
-    syncSceneRunState();
 
     if (modalCategory) modalCategory.textContent = project.categoryLabel;
     if (modalTitle) modalTitle.textContent = project.title;
@@ -1258,47 +1324,38 @@
       modalRepoLink.hidden = !safeUrl;
     }
 
-    setBackgroundInert(true);
+    if (modalDialog) modalDialog.scrollTop = 0;
     modalBackdrop.hidden = false;
-    document.body.style.overflow = 'hidden';
-    modalClose?.focus();
+    syncModalOverlayState();
+    (modalClose || modalDialog)?.focus();
   }
 
-  function closeProjectModal() {
+  function closeProjectModal(options) {
     if (!modalBackdrop || modalBackdrop.hidden) return;
+    const restoreFocus = shouldRestoreModalFocus(options);
     modalBackdrop.hidden = true;
-    document.body.style.overflow = '';
-    setBackgroundInert(false);
 
     const projectId = state.activeModalProjectId;
-    state.modalOpen = false;
     state.activeModalProjectId = null;
-    syncSceneRunState();
-
     const triggerToRestore = lastFocusedTrigger;
     lastFocusedTrigger = null;
 
-    if (
-      triggerToRestore &&
-      triggerToRestore.isConnected &&
-      !triggerToRestore.closest('[inert]') &&
-      !triggerToRestore.closest('[hidden]')
-    ) {
+    syncModalOverlayState();
+    if (!restoreFocus || isAnyModalOpen()) return;
+
+    if (isRestoreTargetFocusable(triggerToRestore)) {
       triggerToRestore.focus();
       return;
     }
 
     if (projectId) {
-      const escapedId =
-        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-          ? CSS.escape(projectId)
-          : projectId.replace(/"/g, '\\"');
+      const escapedId = escapeCssIdent(projectId);
       const scope =
         state.viewMode === '3d' && carouselRegion && !carouselRegion.hidden
           ? carouselRegion
           : projectsGrid;
       const fallbackTrigger = scope?.querySelector(`[data-open-modal="${escapedId}"]`);
-      if (fallbackTrigger && !fallbackTrigger.closest('[inert]') && !fallbackTrigger.closest('[hidden]')) {
+      if (isRestoreTargetFocusable(fallbackTrigger)) {
         fallbackTrigger.focus();
         return;
       }
@@ -1315,35 +1372,10 @@
     }
   });
 
-  modalClose?.addEventListener('click', closeProjectModal);
-  modalDismiss?.addEventListener('click', closeProjectModal);
+  modalClose?.addEventListener('click', () => closeProjectModal());
+  modalDismiss?.addEventListener('click', () => closeProjectModal());
   modalBackdrop?.addEventListener('click', (e) => {
     if (e.target === modalBackdrop) closeProjectModal();
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (modalBackdrop && !modalBackdrop.hidden) {
-        closeProjectModal();
-      } else if (mobileDrawer && !mobileDrawer.hidden) {
-        closeMobileDrawer(true);
-      }
-      return;
-    }
-
-    if (e.key === 'Tab' && modalBackdrop && !modalBackdrop.hidden) {
-      const focusables = getFocusableInModal();
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
   });
 
   /* ------------------------------------------------------------------------
@@ -1662,38 +1694,33 @@
     showTimedFeedback(emailModalFeedback, msg, (v) => { emailModalTimer = v; }, () => emailModalTimer);
   }
 
-  function getFocusableInEmailModal() {
-    if (!emailModalDialog) return [];
-    return Array.from(
-      emailModalDialog.querySelectorAll(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )
-    ).filter((el) => !el.hidden && el.offsetParent !== null);
-  }
-
   function openEmailModal(triggerEl) {
     if (!emailModal) return;
-    lastEmailTrigger = triggerEl || null;
+    closeAllModals({ restoreFocus: false });
+
+    lastEmailTrigger =
+      triggerEl || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (emailModalFeedback) emailModalFeedback.textContent = '';
+    if (emailModalDialog) emailModalDialog.scrollTop = 0;
     emailModal.hidden = false;
-    state.modalOpen = true;
-    document.body.style.overflow = 'hidden';
-    setBackgroundInert(true);
-    syncSceneRunState();
-    emailModalCloseBtn?.focus();
+    syncModalOverlayState();
+    (emailModalCloseBtn || emailModalDialog)?.focus();
   }
 
-  function closeEmailModal() {
+  function closeEmailModal(options) {
     if (!emailModal || emailModal.hidden) return;
+    const restoreFocus = shouldRestoreModalFocus(options);
     emailModal.hidden = true;
-    state.modalOpen = false;
-    document.body.style.overflow = '';
-    setBackgroundInert(false);
-    syncSceneRunState();
-    if (lastEmailTrigger && lastEmailTrigger.isConnected) {
-      lastEmailTrigger.focus();
-    }
+
+    const triggerToRestore = lastEmailTrigger;
     lastEmailTrigger = null;
+
+    syncModalOverlayState();
+    if (!restoreFocus || isAnyModalOpen()) return;
+
+    if (isRestoreTargetFocusable(triggerToRestore)) {
+      triggerToRestore.focus();
+    }
   }
 
   document.querySelectorAll('[data-email-trigger="true"]').forEach((link) => {
@@ -1708,30 +1735,187 @@
     copyEmailToClipboard(showEmailModalFeedback);
   });
 
-  emailModalCloseBtn?.addEventListener('click', closeEmailModal);
+  emailModalCloseBtn?.addEventListener('click', () => closeEmailModal());
   emailModal?.addEventListener('click', (e) => {
     if (e.target === emailModal) closeEmailModal();
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (!emailModal || emailModal.hidden) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeEmailModal();
+  /* ------------------------------------------------------------------------
+   * Experience Detail Modal (mirrors Project Detail Modal accessibility)
+   * ---------------------------------------------------------------------- */
+  const EXPERIENCES = {
+    'jackson-hewitt': {
+      company: 'Jackson Hewitt',
+      role: 'Associate Software Developer I',
+      period: 'Sep 2025 – Present · Remote/Pune',
+      metrics: [
+        { value: '98%', label: 'API latency drop' },
+        { value: '75k+', label: 'PDFs processed' },
+        { value: '30+', label: 'Web APIs shipped' }
+      ],
+      highlights: [
+        'Shipped 30+ Web APIs across in-house microservices and monolithic .NET applications.',
+        'Achieved a 98% reduction in API latency (from 6s down to ~100ms) through database indexing and Apache JMeter performance tuning.',
+        'Engineered a multi-threaded application processing 75k+ PDF records concurrently, eliminating manual data overhead.',
+        'Developed and deployed internal AI agents to automate organizational workflows and decommissioned a legacy vendor for 5% organizational savings.',
+        'Built RESTful APIs for a high-concurrency text scheduling system, authored automation tests, and facilitated Agile ceremonies across distributed teams.'
+      ],
+      tags: ['.NET', 'C++17', 'AWS', 'Distributed Systems']
+    },
+    incedo: {
+      company: 'Incedo Inc.',
+      role: 'Software Engineer',
+      period: 'Jan 2024 – Sep 2024 · Pune, MH',
+      metrics: [
+        { value: '1,000+', label: 'Concurrent clients' },
+        { value: '30%', label: 'Faster response' },
+        { value: '2×', label: 'MySQL speed' }
+      ],
+      highlights: [
+        'Spearheaded end-to-end development of a scalable Network Monitoring tool handling 1,000+ concurrent clients.',
+        'Improved response time by 30% through low-level C++ / Linux network optimization.',
+        'Optimized Linux system resource handling by 20% and fine-tuned MySQL queries for 2× faster data retrieval.',
+        'Authored architecture blueprints and technical design specifications guiding team delivery.'
+      ],
+      tags: ['.NET', 'C++', 'SQL Server', 'APIs']
+    }
+  };
+
+  const expModal = document.getElementById('experience-modal');
+  const expModalDialog = expModal?.querySelector('.modal-dialog');
+  const expModalPeriod = document.getElementById('exp-modal-period');
+  const expModalTitle = document.getElementById('exp-modal-title');
+  const expModalRole = document.getElementById('exp-modal-role');
+  const expModalMetrics = document.getElementById('exp-modal-metrics');
+  const expModalHighlights = document.getElementById('exp-modal-highlights');
+  const expModalTags = document.getElementById('exp-modal-tags');
+  const expModalCloseBtn = document.getElementById('exp-modal-close');
+  const expModalDismissBtn = document.getElementById('exp-modal-dismiss-btn');
+  let lastExpTrigger = null;
+
+  function openExperienceModal(expId, triggerEl) {
+    const exp = Object.prototype.hasOwnProperty.call(EXPERIENCES, expId) ? EXPERIENCES[expId] : null;
+    if (!exp || !expModal) return;
+
+    closeAllModals({ restoreFocus: false });
+
+    lastExpTrigger =
+      triggerEl || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    state.activeModalExpId = expId;
+
+    if (expModalPeriod) expModalPeriod.textContent = exp.period;
+    if (expModalTitle) expModalTitle.textContent = exp.company;
+    if (expModalRole) expModalRole.textContent = exp.role;
+
+    if (expModalMetrics) {
+      const mFrag = document.createDocumentFragment();
+      exp.metrics.forEach((m) => {
+        const chip = document.createElement('div');
+        chip.className = 'exp-modal-metric-chip';
+        const val = document.createElement('strong');
+        val.textContent = m.value;
+        const lbl = document.createElement('span');
+        lbl.textContent = m.label;
+        chip.append(val, lbl);
+        mFrag.appendChild(chip);
+      });
+      expModalMetrics.replaceChildren(mFrag);
+    }
+
+    if (expModalHighlights) {
+      const hFrag = document.createDocumentFragment();
+      exp.highlights.forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        hFrag.appendChild(li);
+      });
+      expModalHighlights.replaceChildren(hFrag);
+    }
+
+    if (expModalTags) {
+      const tFrag = document.createDocumentFragment();
+      exp.tags.forEach((tag) => {
+        const span = document.createElement('span');
+        span.className = 'project-tag';
+        span.textContent = tag;
+        tFrag.appendChild(span);
+      });
+      expModalTags.replaceChildren(tFrag);
+    }
+
+    if (expModalDialog) expModalDialog.scrollTop = 0;
+    expModal.hidden = false;
+    syncModalOverlayState();
+    (expModalCloseBtn || expModalDialog)?.focus();
+  }
+
+  function closeExperienceModal(options) {
+    if (!expModal || expModal.hidden) return;
+    const restoreFocus = shouldRestoreModalFocus(options);
+    expModal.hidden = true;
+
+    const expId = state.activeModalExpId;
+    state.activeModalExpId = null;
+    const triggerToRestore = lastExpTrigger;
+    lastExpTrigger = null;
+
+    syncModalOverlayState();
+    if (!restoreFocus || isAnyModalOpen()) return;
+
+    if (isRestoreTargetFocusable(triggerToRestore)) {
+      triggerToRestore.focus();
       return;
     }
-    if (e.key === 'Tab') {
-      const focusable = getFocusableInEmailModal();
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
+
+    if (expId) {
+      const escapedId = escapeCssIdent(expId);
+      const fallbackTrigger = document.querySelector(`[data-open-exp="${escapedId}"]`);
+      if (isRestoreTargetFocusable(fallbackTrigger)) {
+        fallbackTrigger.focus();
       }
+    }
+  }
+
+  document.querySelectorAll('[data-open-exp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openExperienceModal(btn.dataset.openExp, btn);
+    });
+  });
+
+  expModalCloseBtn?.addEventListener('click', () => closeExperienceModal());
+  expModalDismissBtn?.addEventListener('click', () => closeExperienceModal());
+  expModal?.addEventListener('click', (e) => {
+    if (e.target === expModal) closeExperienceModal();
+  });
+
+  function getActiveModal() {
+    if (expModal && !expModal.hidden) {
+      return { dialog: expModalDialog, close: closeExperienceModal };
+    }
+    if (emailModal && !emailModal.hidden) {
+      return { dialog: emailModalDialog, close: closeEmailModal };
+    }
+    if (modalBackdrop && !modalBackdrop.hidden) {
+      return { dialog: modalDialog, close: closeProjectModal };
+    }
+    return null;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const activeModal = getActiveModal();
+    if (e.key === 'Escape') {
+      if (activeModal) {
+        e.preventDefault();
+        activeModal.close();
+      } else if (mobileDrawer && !mobileDrawer.hidden) {
+        e.preventDefault();
+        closeMobileDrawer(true);
+      }
+      return;
+    }
+
+    if (e.key === 'Tab' && activeModal) {
+      trapFocusInDialog(e, activeModal.dialog);
     }
   });
 
