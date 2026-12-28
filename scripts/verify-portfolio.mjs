@@ -336,11 +336,11 @@ if (exists('index.html')) {
     }
   });
 
-  check('index.html & script.js bump cache-busting query to ?v=8', () => {
-    assert.ok(html.includes('theme-init.js?v=8'), 'index.html must reference theme-init.js?v=8');
-    assert.ok(html.includes('style.css?v=8'), 'index.html must reference style.css?v=8');
-    assert.ok(html.includes('script.js?v=8'), 'index.html must reference script.js?v=8');
-    assert.ok(readText('script.js').includes('./assets/lume-scenes.js?v=8'), 'script.js must import ./assets/lume-scenes.js?v=8');
+  check('index.html & script.js bump cache-busting query to ?v=9', () => {
+    assert.ok(html.includes('theme-init.js?v=9'), 'index.html must reference theme-init.js?v=9');
+    assert.ok(html.includes('style.css?v=9'), 'index.html must reference style.css?v=9');
+    assert.ok(html.includes('script.js?v=9'), 'index.html must reference script.js?v=9');
+    assert.ok(readText('script.js').includes('./assets/lume-scenes.js?v=9'), 'script.js must import ./assets/lume-scenes.js?v=9');
   });
 }
 
