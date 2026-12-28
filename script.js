@@ -8,7 +8,7 @@
   const GH_BACKOFF_KEY = 'himanshu-gh-backoff-until';
   const VIEW_MODE_KEY = 'himanshu-projects-view';
   const THEME_KEY = 'himanshu-theme';
-  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=10';
+  const LUME_MODULE_PATH = './assets/lume-scenes.js?v=11';
   const GH_CACHE_TTL_MS = 15 * 60 * 1000;
   const GH_FETCH_TIMEOUT_MS = 7000;
   const GH_BACKOFF_MIN_MS = 60 * 1000;
@@ -538,14 +538,41 @@
 
   syncThemeButton();
 
-  themeToggle?.addEventListener('click', () => {
-    const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+  let themeTransitionTimer = null;
+
+  function applyTheme(next) {
     root.setAttribute('data-theme', next);
     safeStorageSet(THEME_KEY, next);
     syncThemeButton();
-    if (state.lumeModule && typeof state.lumeModule.updateTheme === 'function') {
-      state.lumeModule.updateTheme(next);
+    state.lumeModule?.updateTheme?.(next);
+  }
+
+  themeToggle?.addEventListener('click', () => {
+    const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+    if (reducedMotionQuery.matches) {
+      applyTheme(next);
+      return;
     }
+    if (typeof document.startViewTransition === 'function') {
+      try {
+        const transition = document.startViewTransition(() => applyTheme(next));
+        transition?.finished?.catch?.(() => {});
+        return;
+      } catch {
+        applyTheme(next);
+        return;
+      }
+    }
+    if (themeTransitionTimer !== null) {
+      window.clearTimeout(themeTransitionTimer);
+      themeTransitionTimer = null;
+    }
+    root.classList.add('theme-transitioning');
+    applyTheme(next);
+    themeTransitionTimer = window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+      themeTransitionTimer = null;
+    }, 460);
   });
 
   /* ------------------------------------------------------------------------
