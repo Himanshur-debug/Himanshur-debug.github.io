@@ -342,6 +342,16 @@ if (exists('index.html')) {
     assert.ok(html.includes('script.js?v=10'), 'index.html must reference script.js?v=10');
     assert.ok(readText('script.js').includes('./assets/lume-scenes.js?v=10'), 'script.js must import ./assets/lume-scenes.js?v=10');
   });
+
+  check('index.html Experience Detail Modal has required ARIA attributes and triggers', () => {
+    assert.match(
+      html,
+      /<div[^>]+id="experience-modal"[^>]+hidden[^>]+role="dialog"[^>]+aria-modal="true"[^>]+aria-labelledby="exp-modal-title"/,
+      '#experience-modal must have hidden, role="dialog", aria-modal="true", and aria-labelledby="exp-modal-title"'
+    );
+    assert.match(html, /data-open-exp="jackson-hewitt"[^>]*aria-haspopup="dialog"/, 'Missing jackson-hewitt dialog trigger');
+    assert.match(html, /data-open-exp="incedo"[^>]*aria-haspopup="dialog"/, 'Missing incedo dialog trigger');
+  });
 }
 
 /* --------------------------------------------------------------------------
@@ -509,6 +519,27 @@ check('Unit: formatTelemetryDate uses UTC month/year and returns null for invali
   assert.equal(helpers.formatTelemetryDate('invalid-date'), null);
   assert.equal(helpers.formatTelemetryDate(''), null);
   assert.equal(helpers.formatTelemetryDate(null), null);
+});
+
+check('script.js enforces modal mutual exclusion, unified keyboard trap, inert state & focus restoration', () => {
+  const openProjectSrc = extractFunctionSource(scriptSource, 'openProjectModal');
+  const openEmailSrc = extractFunctionSource(scriptSource, 'openEmailModal');
+  const openExpSrc = extractFunctionSource(scriptSource, 'openExperienceModal');
+  const closeExpSrc = extractFunctionSource(scriptSource, 'closeExperienceModal');
+  const syncOverlaySrc = extractFunctionSource(scriptSource, 'syncModalOverlayState');
+  const trapSrc = extractFunctionSource(scriptSource, 'trapFocusInDialog');
+
+  assert.match(openProjectSrc, /closeAllModals\(\{\s*restoreFocus:\s*false\s*\}\)/, 'openProjectModal must close other modals');
+  assert.match(openEmailSrc, /closeAllModals\(\{\s*restoreFocus:\s*false\s*\}\)/, 'openEmailModal must close other modals');
+  assert.match(openExpSrc, /closeAllModals\(\{\s*restoreFocus:\s*false\s*\}\)/, 'openExperienceModal must close other modals');
+  assert.match(openExpSrc, /syncModalOverlayState\(\)/, 'openExperienceModal must sync overlay/inert/scene state');
+  assert.match(closeExpSrc, /syncModalOverlayState\(\)/, 'closeExperienceModal must sync overlay/inert/scene state');
+  assert.match(closeExpSrc, /data-open-exp=/, 'closeExperienceModal must support [data-open-exp] focus restoration fallback');
+  assert.match(syncOverlaySrc, /state\.modalOpen\s*=\s*anyOpen/, 'syncModalOverlayState must update state.modalOpen');
+  assert.match(syncOverlaySrc, /setBackgroundInert\(anyOpen\)/, 'syncModalOverlayState must toggle setBackgroundInert');
+  assert.match(syncOverlaySrc, /syncSceneRunState\(\)/, 'syncModalOverlayState must pause/resume 3D scene');
+  assert.match(trapSrc, /e\.shiftKey/, 'trapFocusInDialog must handle Shift+Tab');
+  assert.match(trapSrc, /!dialog\.contains\(active\)/, 'trapFocusInDialog must recover if focus escapes dialog');
 });
 
 console.log(`\nSummary: ${passed} passed, ${warnings} warning(s), ${failures.length} failed.`);
