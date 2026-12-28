@@ -25,12 +25,12 @@
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D9488'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%2307111A'%3EHR%3C/text%3E%3C/svg%3E" />
 
-  <script src="theme-init.js?v=7"></script>
+  <script src="theme-init.js?v=8"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 
   <script type="application/ld+json">
   {
@@ -90,7 +90,6 @@
 
       <nav class="nav-links" id="primary-nav" aria-label="Primary navigation">
         <a href="#experience" class="nav-link">Experience</a>
-        <a href="#stack" class="nav-link">Stack</a>
         <a href="#projects" class="nav-link">Projects</a>
         <a href="#github" class="nav-link">GitHub</a>
         <a href="#contact" class="nav-link">Contact</a>
@@ -128,7 +127,6 @@
 
     <nav class="mobile-drawer" id="mobile-drawer" aria-label="Mobile navigation" hidden>
       <a href="#experience" class="mobile-link">Experience</a>
-      <a href="#stack" class="mobile-link">Stack</a>
       <a href="#projects" class="mobile-link">Projects</a>
       <a href="#github" class="mobile-link">GitHub</a>
       <a href="#contact" class="mobile-link">Contact</a>
@@ -142,56 +140,20 @@
     <section class="hero" id="top">
       <div class="container hero-grid">
         <div class="hero-copy reveal">
-          <p class="eyebrow">PUNE, INDIA // ASSOCIATE SDE I @ JACKSON HEWITT</p>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>SOFTWARE ENGINEER &bull; DISTRIBUTED SYSTEMS</p>
           <h1 class="hero-title">Himanshu Rattan.</h1>
-          <p class="hero-role">
-            <span class="sr-only">.NET Core &amp; Microservices Developer, C++17 Systems, Qt &amp; TLS Networking, Full-Stack (Spring, React &amp; Flutter), and AWS Certified Cloud Practitioner</span>
-            <span class="role-prefix" aria-hidden="true">&gt;</span>
-            <span class="role-track" aria-hidden="true">
-              <span class="role-sizer" id="role-sizer">Full-Stack &middot; Spring, React &amp; Flutter&nbsp;</span>
-              <span class="role-live"><span id="typed-role">.NET Core &amp; Microservices Developer</span><span class="caret"></span></span>
-            </span>
-          </p>
-          <p class="hero-summary">
-            Software Engineer shipping high-throughput <strong>.NET / C# microservices</strong>,
-            <strong>multithreaded C++17 Linux network tools</strong>, and <strong>full-stack web &amp; mobile applications</strong>
-            backed by <strong>AWS</strong>. Proven impact cutting API latency by 98%, processing 75k+ PDFs
-            concurrently, and monitoring 1,000+ simultaneous clients.
+          <p class="hero-positioning">
+            <span>Building high-performance systems across .NET, C++17 &amp; AWS.</span>
+            <span>Engineering reliable, production-grade distributed architecture and cloud infrastructure.</span>
           </p>
 
           <div class="hero-cta">
-            <a href="#projects" class="btn btn-primary" id="hero-projects-btn">
-              <span>Explore Projects</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14M13 5l7 7-7 7"></path>
-              </svg>
-            </a>
-            <a href="https://www.linkedin.com/in/himanshurattan/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" id="hero-linkedin-btn">
-              <span>LinkedIn</span>
-            </a>
-            <a href="mailto:himanshu.rattan01@gmail.com" class="btn btn-ghost" id="hero-email-btn" data-email-trigger="true">
-              <span>Email Me</span>
+            <a href="#contact" class="btn btn-primary hero-btn-primary" id="hero-contact-btn">Get in Touch</a>
+            <a href="Himanshu_Rattan_Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-outline hero-btn-resume" id="hero-resume-btn">
+              <span>View Resume</span>
+              <span aria-hidden="true">&rarr;</span>
             </a>
           </div>
-
-          <dl class="hero-metrics">
-            <div class="metric-item">
-              <dt>API Latency Cut</dt>
-              <dd>98% <span class="metric-sub">(6s → 100ms)</span></dd>
-            </div>
-            <div class="metric-item">
-              <dt>Batch Throughput</dt>
-              <dd>75k+ <span class="metric-sub">PDFs</span></dd>
-            </div>
-            <div class="metric-item">
-              <dt>Systems Scale</dt>
-              <dd>1,000+ <span class="metric-sub">Clients</span></dd>
-            </div>
-            <div class="metric-item">
-              <dt>Cloud Credential</dt>
-              <dd>AWS <span class="metric-sub">Certified</span></dd>
-            </div>
-          </dl>
         </div>
 
         <div class="hero-visual reveal">
@@ -200,22 +162,6 @@
               <figure class="portrait-frame">
                 <img src="himanshu-portrait.jpg" alt="Studio headshot portrait of Himanshu Rattan" width="1472" height="1600" decoding="async" fetchpriority="high" />
               </figure>
-
-              <div class="code-card" aria-label="C# developer profile summary">
-                <div class="code-card-head">
-                  <span class="dot dot-red" aria-hidden="true"></span>
-                  <span class="dot dot-amber" aria-hidden="true"></span>
-                  <span class="dot dot-green" aria-hidden="true"></span>
-                  <span class="code-filename">EngineerProfile.cs</span>
-                </div>
-                <pre class="code-body"><code><span class="tok-kw">public sealed record</span> <span class="tok-type">EngineerProfile</span>
-{
-  <span class="tok-kw">public string</span> <span class="tok-prop">Role</span>    =&gt; <span class="tok-str">"SDE I @ Jackson Hewitt"</span>;
-  <span class="tok-kw">public string</span> <span class="tok-prop">Backend</span> =&gt; <span class="tok-str">".NET · Spring · Node"</span>;
-  <span class="tok-kw">public string</span> <span class="tok-prop">Systems</span> =&gt; <span class="tok-str">"C++17 · Qt · Linux"</span>;
-  <span class="tok-kw">public string</span> <span class="tok-prop">Cloud</span>   =&gt; <span class="tok-str">"AWS Certified · SQL"</span>;
-}</code></pre>
-              </div>
             </div>
           </div>
         </div>
@@ -249,6 +195,12 @@
               <li>Developed and deployed <strong>internal AI agents</strong> to automate organizational workflows and decommissioned a legacy vendor for <strong>5% organizational savings</strong>.</li>
               <li>Built RESTful APIs for a high-concurrency text scheduling system, authored automation tests, and facilitated Agile ceremonies across distributed teams.</li>
             </ul>
+            <ul class="exp-tags" aria-label="Core technologies used at Jackson Hewitt">
+              <li class="exp-tag">.NET</li>
+              <li class="exp-tag">C++17</li>
+              <li class="exp-tag">AWS</li>
+              <li class="exp-tag">Distributed Systems</li>
+            </ul>
           </article>
 
           <article class="exp-card reveal">
@@ -264,6 +216,12 @@
               <li>Improved response time by <strong>30%</strong> through low-level C++ / Linux network optimization.</li>
               <li>Optimized Linux system resource handling by <strong>20%</strong> and fine-tuned MySQL queries for <strong>2× faster data retrieval</strong>.</li>
               <li>Authored architecture blueprints and technical design specifications guiding team delivery.</li>
+            </ul>
+            <ul class="exp-tags" aria-label="Core technologies used at Incedo Inc.">
+              <li class="exp-tag">.NET</li>
+              <li class="exp-tag">C++</li>
+              <li class="exp-tag">SQL Server</li>
+              <li class="exp-tag">APIs</li>
             </ul>
           </article>
         </div>
@@ -287,88 +245,45 @@
             <p>Plus <strong>NPTEL Operating System Fundamentals</strong></p>
           </article>
         </div>
-      </div>
-    </section>
 
-    <!-- Tech Stack Matrix -->
-    <section class="section" id="stack">
-      <div class="container">
-        <div class="section-header reveal">
-          <p class="section-kicker">02 / TOOLBOX</p>
-          <h2 class="section-title">Languages, frameworks &amp; cloud infrastructure.</h2>
-        </div>
-
-        <div class="stack-groups reveal">
-          <div class="stack-row">
-            <h3 class="stack-label">Languages</h3>
-            <div class="stack-items">
-              <span class="tech-chip tech-chip-primary">C#</span>
-              <span class="tech-chip tech-chip-primary">C++17</span>
-              <span class="tech-chip">C</span>
-              <span class="tech-chip">Java 21</span>
-              <span class="tech-chip tech-chip-primary">Dart</span>
-              <span class="tech-chip">JavaScript</span>
-              <span class="tech-chip">SQL</span>
-              <span class="tech-chip">Groovy</span>
-              <span class="tech-chip">HTML5 / CSS3</span>
-            </div>
+        <div class="skills-micro-bar reveal" aria-label="Core technical skills summary">
+          <div class="skills-micro-col">
+            <h3 class="skills-micro-heading">Languages</h3>
+            <ul class="skills-micro-list">
+              <li>C++</li>
+              <li>C#</li>
+              <li>SQL</li>
+              <li>Python</li>
+            </ul>
           </div>
-
-          <div class="stack-row">
-            <h3 class="stack-label">.NET, Backend &amp; Systems</h3>
-            <div class="stack-items">
-              <span class="tech-chip tech-chip-primary">.NET Core</span>
-              <span class="tech-chip tech-chip-primary">.NET Framework</span>
-              <span class="tech-chip">Spring Boot 3</span>
-              <span class="tech-chip">Spring Security &amp; JWT</span>
-              <span class="tech-chip">Node.js &amp; Express.js</span>
-              <span class="tech-chip tech-chip-primary">Boost.Asio / Beast</span>
-              <span class="tech-chip tech-chip-primary">Qt5 / Qt6 &amp; QtCharts</span>
-              <span class="tech-chip">OpenSSL (wss://)</span>
-              <span class="tech-chip">POSIX poll() &amp; Sockets</span>
-              <span class="tech-chip">CMake</span>
-            </div>
+          <div class="skills-micro-col">
+            <h3 class="skills-micro-heading">Frameworks &amp; Runtimes</h3>
+            <ul class="skills-micro-list">
+              <li>.NET Core</li>
+              <li>Qt6</li>
+              <li>gRPC</li>
+              <li>ASP.NET</li>
+            </ul>
           </div>
-
-          <div class="stack-row">
-            <h3 class="stack-label">AWS Cloud &amp; DevOps</h3>
-            <div class="stack-items">
-              <span class="tech-chip tech-chip-primary">AWS Lambda</span>
-              <span class="tech-chip tech-chip-primary">EC2 &amp; S3</span>
-              <span class="tech-chip">SQS &amp; DynamoDB</span>
-              <span class="tech-chip">CloudWatch &amp; IAM</span>
-              <span class="tech-chip">Azure DevOps</span>
-              <span class="tech-chip">Microsoft TFS</span>
-              <span class="tech-chip">Splunk</span>
-              <span class="tech-chip">Linux &amp; Windows</span>
-              <span class="tech-chip">Git &amp; GitHub</span>
-            </div>
-          </div>
-
-          <div class="stack-row">
-            <h3 class="stack-label">Frontend, Mobile &amp; QA</h3>
-            <div class="stack-items">
-              <span class="tech-chip tech-chip-primary">React 19 &amp; Vite 7</span>
-              <span class="tech-chip tech-chip-primary">Flutter &amp; Riverpod</span>
-              <span class="tech-chip">Tailwind CSS</span>
-              <span class="tech-chip">Knockout.js</span>
-              <span class="tech-chip">MySQL &amp; MongoDB</span>
-              <span class="tech-chip">SQL Server / SSMS</span>
-              <span class="tech-chip">Apache JMeter</span>
-              <span class="tech-chip">JUnit 5 &amp; ASan/UBSan</span>
-              <span class="tech-chip">Swagger &amp; Postman</span>
-            </div>
+          <div class="skills-micro-col">
+            <h3 class="skills-micro-heading">Cloud &amp; Infra</h3>
+            <ul class="skills-micro-list">
+              <li>AWS (Lambda/Kinesis/EC2)</li>
+              <li>Docker</li>
+              <li>CI/CD</li>
+              <li>Sockets</li>
+            </ul>
           </div>
         </div>
       </div>
     </section>
 
     <!-- Projects Showcase -->
-    <section class="section section-alt" id="projects">
+    <section class="section" id="projects">
       <div class="container">
         <div class="projects-top reveal">
           <div class="section-header">
-            <p class="section-kicker">03 / SELECTED WORK</p>
+            <p class="section-kicker">02 / SELECTED WORK</p>
             <h2 class="section-title">Engineered from sockets &amp; Qt up to web and mobile.</h2>
           </div>
 
@@ -433,10 +348,10 @@
     </section>
 
     <!-- Live GitHub Activity Snapshot -->
-    <section class="section" id="github">
+    <section class="section section-alt" id="github">
       <div class="container">
         <div class="section-header reveal">
-          <p class="section-kicker">04 / GITHUB TELEMETRY</p>
+          <p class="section-kicker">03 / GITHUB TELEMETRY</p>
           <h2 class="section-title">Open-source footprint &amp; recent repositories.</h2>
           <p class="section-lead">
             Synced directly from <a href="https://github.com/Himanshur-debug" target="_blank" rel="noopener noreferrer" class="inline-link">@Himanshur-debug</a> on GitHub.
@@ -485,11 +400,11 @@
     </section>
 
     <!-- Contact Section -->
-    <section class="section section-alt" id="contact">
+    <section class="section" id="contact">
       <div class="container">
         <div class="contact-panel reveal">
           <div class="contact-copy">
-            <p class="section-kicker">05 / CONNECT</p>
+            <p class="section-kicker">04 / CONNECT</p>
             <h2 class="section-title">Let's build something reliable together.</h2>
             <p class="section-lead">
               Based in <strong>Pune, India</strong> &middot; Open to technical discussions, backend/.NET &amp; C++ systems engineering, and full-stack collaborations.
@@ -596,7 +511,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=7" defer></script>
+  <script src="script.js?v=8" defer></script>
 </body>
 
 </html>
